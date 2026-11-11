@@ -48,3 +48,11 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+# Pancious
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store

@@ -1,0 +1,63 @@
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { reactive, ref } from 'vue';
+
+import { resourceApi } from '@/api';
+
+// State & aksi list/create/update/delete untuk satu resource
+export function useCrud(endpoint) {
+  const api = resourceApi(endpoint);
+  const rows = ref([]);
+  const loading = ref(false);
+  const saving = ref(false);
+  const serverErrors = ref([]);
+  const query = reactive({ page: 1, limit: 10, search: '', sort: undefined, order: undefined, filters: {} });
+  const meta = reactive({ total: 0, totalPages: 1 });
+
+  async function fetch() {
+    loading.value = true;
+    try {
+      const params = { page: query.page, limit: query.limit, search: query.search || undefined, sort: query.sort, order: query.order };
+      for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+      const res = await api.list(params);
+      rows.value = res.data;
+      Object.assign(meta, res.meta);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // Simpan data (create bila id null) — kembalikan true jika sukses
+  async function save(id, payload) {
+    saving.value = true;
+    serverErrors.value = [];
+    try {
+      if (id) await api.update(id, payload);
+      else await api.create(payload);
+      ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
+      await fetch();
+      return true;
+    } catch (e) {
+      serverErrors.value = e.errors ?? [];
+      return false;
+    } finally {
+      saving.value = false;
+    }
+  }
+
+  async function remove(row, label) {
+    await ElMessageBox.confirm(`Hapus "${label}"? Tindakan ini tidak bisa dibatalkan.`, 'Konfirmasi Hapus', {
+      type: 'warning',
+      confirmButtonText: 'Hapus',
+      cancelButtonText: 'Batal',
+      confirmButtonClass: 'el-button--danger',
+    });
+    await api.remove(row.id);
+    ElMessage.success('Data berhasil dihapus');
+    if (rows.value.length === 1 && query.page > 1) query.page--;
+    await fetch();
+  }
+
+  const getOne = async (id) => (await api.get(id)).data;
+
+  return { rows, loading, saving, serverErrors, query, meta, fetch, save, remove, getOne };
+}
