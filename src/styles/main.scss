@@ -1,0 +1,58 @@
+// Tema global CMS mengikuti design system RasaClub
+:root {
+  --el-color-primary: #a33900;
+  --el-color-primary-light-3: #c26a3d;
+  --el-color-primary-light-5: #d19c80;
+  --el-color-primary-light-7: #f0cbb8;
+  --el-color-primary-light-8: #ffdbce;
+  --el-color-primary-light-9: #fff1ea;
+  --el-color-primary-dark-2: #822e00;
+  --el-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --el-border-radius-base: 10px;
+  --pc-surface: #f9f9ff;
+  --pc-surface-low: #f0f3ff;
+  --pc-on-surface: #111c2d;
+  --pc-muted: #5a4138;
+  --pc-secondary: #fea619;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app {
+  margin: 0;
+  height: 100%;
+  font-family: var(--el-font-family);
+  background: var(--pc-surface);
+  color: var(--pc-on-surface);
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+
+  h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  p { margin: 4px 0 0; color: var(--pc-muted); font-size: 14px; }
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e7eeff;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.pts-plus { color: #1e8e3e; font-weight: 700; }
+.pts-minus { color: #ba1a1a; font-weight: 700; }
+.muted { color: var(--pc-muted); font-size: 12px; }
