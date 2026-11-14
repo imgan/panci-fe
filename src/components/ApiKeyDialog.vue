@@ -1,4 +1,4 @@
-<!-- Dialog menampilkan API key baru sekali saja (setelah generate / regenerate) -->
+<!-- Dialog menampilkan API key: setelah generate / regenerate, atau hasil reveal (role dengan izin Lihat Key) -->
 <script setup>
 import { ElMessage } from 'element-plus';
 import { computed } from 'vue';
@@ -17,9 +17,10 @@ async function copy() {
 </script>
 
 <template>
-  <el-dialog v-model="open" title="API Key Baru" width="560px" :close-on-click-modal="false">
+  <el-dialog v-model="open" :title="model?.revealed ? 'Lihat API Key' : 'API Key Baru'" width="560px" :close-on-click-modal="false">
     <template v-if="model">
-      <el-alert type="warning" :closable="false" show-icon title="Simpan key ini sekarang. Key tidak akan ditampilkan lagi; jika hilang, lakukan Regenerate." />
+      <el-alert v-if="model.revealed" type="info" :closable="false" show-icon title="Akses melihat key ini tercatat di Audit Log. Jangan bagikan key di luar tim yang berwenang." />
+      <el-alert v-else type="warning" :closable="false" show-icon title="Simpan key ini dengan aman. Key lengkap hanya bisa dilihat lagi oleh role yang punya izin Lihat Key." />
       <p class="label">{{ model.name }}</p>
       <div class="key-row">
         <el-input :model-value="model.key" readonly class="key" />
@@ -28,7 +29,7 @@ async function copy() {
       <p class="hint">Kirim di header <code>mid-client-key</code> untuk setiap request ESB ke <code>/api/esb</code>.</p>
     </template>
     <template #footer>
-      <el-button type="primary" @click="open = false">Sudah Disimpan</el-button>
+      <el-button type="primary" @click="open = false">{{ model?.revealed ? 'Tutup' : 'Sudah Disimpan' }}</el-button>
     </template>
   </el-dialog>
 </template>

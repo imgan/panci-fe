@@ -3,6 +3,7 @@
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -36,14 +37,11 @@ async function submit() {
   <div class="login">
     <div class="panel">
       <div class="brand">
-        <div class="logo"><el-icon><Food /></el-icon></div>
-        <div>
-          <h2>Pancious CMS</h2>
-          <span>BitePoints · RasaClub Culinary Rewards</span>
-        </div>
+        <BrandLogo :height="44" />
+        <span>CMS Loyalty Member</span>
       </div>
       <h1>Selamat Datang Kembali!</h1>
-      <p class="muted">Masuk untuk mengelola member, reward, voucher & promo.</p>
+      <p class="muted">Masuk untuk mengelola member, reward & voucher.</p>
       <el-alert v-if="error" :title="error" type="error" show-icon :closable="false" style="margin-bottom: 16px" />
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" @submit.prevent="submit">
         <el-form-item label="Email" prop="email">
@@ -79,19 +77,9 @@ async function submit() {
 }
 .brand {
   display: flex;
-  gap: 12px;
-  align-items: center;
-  h2 { margin: 0; color: var(--el-color-primary); font-size: 18px; }
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   span { font-size: 12px; color: var(--pc-muted); }
-}
-.logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 22px;
-  background: linear-gradient(135deg, #a33900, #cc4900);
 }
 </style>

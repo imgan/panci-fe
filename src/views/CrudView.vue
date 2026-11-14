@@ -1,13 +1,14 @@
 <!-- Halaman CRUD generik: tabel + search/filter + form dialog + detail drawer -->
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 
-import { apiKeyApi, voucherApi } from '@/api';
+import { apiKeyApi, challengeApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
+import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
@@ -20,8 +21,14 @@ const props = defineProps({ resourceKey: { type: String, required: true } });
 
 const auth = useAuthStore();
 const router = useRouter();
+const route = useRoute();
 const res = computed(() => resources[props.resourceKey]);
-const canWrite = computed(() => auth.canWrite && !res.value.readOnly);
+// Tombol aksi mengikuti permission role untuk resource ini
+const allowed = (action) => !res.value.readOnly && auth.can(props.resourceKey, action);
+const canCreate = computed(() => allowed('create'));
+const canUpdate = computed(() => allowed('update'));
+const canReveal = computed(() => props.resourceKey === 'api-keys' && auth.can('api-keys', 'reveal'));
+const canDelete = computed(() => allowed('delete'));
 const { rows, loading, saving, serverErrors, query, meta, fetch, save, remove, getOne } = useCrud(res.value.endpoint);
 
 const formOpen = ref(false);
@@ -32,6 +39,7 @@ const detail = ref(null);
 const adjustOpen = ref(false);
 const adjustMember = ref(null);
 const newKey = ref(null);
+const redeemReward = ref(null);
 
 let searchTimer;
 const onSearch = () => {
@@ -71,6 +79,8 @@ async function submit() {
   if (!result) return;
   formOpen.value = false;
   if (result.data?.key) newKey.value = result.data;
+  // Role yang sedang dipakai diubah: muat ulang permission sendiri agar menu ikut berubah
+  if (props.resourceKey === 'roles' && result.data?.id === auth.role?.id) auth.fetchMe(true);
 }
 
 // Regenerate API key: key lama langsung tidak berlaku
@@ -86,6 +96,12 @@ async function regenerate(row) {
   fetch();
 }
 
+// Lihat key lengkap (permission api-keys.reveal), dicatat di audit log
+async function revealKey(row) {
+  const res = await apiKeyApi.reveal(row.id);
+  newKey.value = { ...res.data, revealed: true };
+}
+
 async function markUsed(row) {
   await voucherApi.markUsed(row.id);
   fetch();
@@ -96,7 +112,26 @@ function openAdjust(row) {
   adjustOpen.value = true;
 }
 
-onMounted(fetch);
+// Filter awal dari URL, mis. /challenge-progress?challengeId=3
+onMounted(() => {
+  for (const flt of res.value.filters ?? []) {
+    const raw = route.query[flt.key];
+    if (raw !== undefined && raw !== '') query.filters[flt.key] = flt.type === 'relation' ? Number(raw) : String(raw);
+  }
+  fetch();
+});
+
+// Challenge: hitung ulang progres semua member di periode challenge
+async function recalculate(row) {
+  await ElMessageBox.confirm(`Hitung ulang progres "${row.title}" dari transaksi di periode challenge? Member yang sudah mencapai target akan langsung menerima hadiah.`, 'Hitung Ulang Progres', {
+    type: 'warning',
+    confirmButtonText: 'Hitung Ulang',
+    cancelButtonText: 'Batal',
+  });
+  const res = await challengeApi.recalculate(row.id);
+  ElMessage.success(res.message);
+  fetch();
+}
 </script>
 
 <template>
@@ -106,7 +141,7 @@ onMounted(fetch);
         <h1>{{ res.title }}</h1>
         <p>{{ res.subtitle }}</p>
       </div>
-      <el-button v-if="canWrite" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
+      <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
     </div>
 
     <div class="card">
@@ -145,10 +180,11 @@ onMounted(fetch);
         >
           <template #default="{ row }"><CellValue :row="row" :col="c" /></template>
         </el-table-column>
-        <el-table-column label="Aksi" fixed="right" :width="canWrite ? 230 : 90" align="center">
+        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : 90" align="center">
           <template #default="{ row }">
             <el-tooltip content="Detail"><el-button :icon="'View'" circle size="small" @click="openDetail(row)" /></el-tooltip>
-            <template v-if="canWrite">
+            <el-tag v-if="row.isSystem" size="small" type="info" style="margin-left: 6px">Terkunci</el-tag>
+            <template v-else-if="canUpdate">
               <el-tooltip content="Edit"><el-button :icon="'Edit'" circle size="small" type="primary" plain @click="openEdit(row)" /></el-tooltip>
               <el-tooltip v-if="resourceKey === 'members'" content="Sesuaikan Poin">
                 <el-button :icon="'Coin'" circle size="small" type="warning" plain @click="openAdjust(row)" />
@@ -156,11 +192,25 @@ onMounted(fetch);
               <el-tooltip v-if="resourceKey === 'vouchers' && row.status === 'ACTIVE'" content="Tandai Terpakai">
                 <el-button :icon="'Check'" circle size="small" type="success" plain @click="markUsed(row)" />
               </el-tooltip>
+              <el-tooltip v-if="resourceKey === 'rewards' && row.isActive && auth.can('vouchers', 'create')" content="Tukarkan untuk Member">
+                <el-button :icon="'Present'" circle size="small" type="success" plain @click="redeemReward = row" />
+              </el-tooltip>
+              <el-tooltip v-if="resourceKey === 'challenges'" content="Hitung Ulang Progres">
+                <el-button :icon="'Refresh'" circle size="small" type="warning" plain @click="recalculate(row)" />
+              </el-tooltip>
               <el-tooltip v-if="resourceKey === 'api-keys'" content="Regenerate Key">
                 <el-button :icon="'RefreshRight'" circle size="small" type="warning" plain @click="regenerate(row)" />
               </el-tooltip>
-              <el-tooltip content="Hapus"><el-button :icon="'Delete'" circle size="small" type="danger" plain @click="remove(row, recordLabel(row))" /></el-tooltip>
             </template>
+            <el-tooltip v-if="resourceKey === 'challenges' && auth.can('challenge-progress')" content="Lihat Progres Member">
+              <el-button :icon="'DataLine'" circle size="small" type="success" plain @click="router.push({ path: '/challenge-progress', query: { challengeId: row.id } })" />
+            </el-tooltip>
+            <el-tooltip v-if="canReveal" content="Lihat Key">
+              <el-button :icon="'Unlock'" circle size="small" type="info" plain @click="revealKey(row)" />
+            </el-tooltip>
+            <el-tooltip v-if="canDelete && !row.isSystem" content="Hapus">
+              <el-button :icon="'Delete'" circle size="small" type="danger" plain @click="remove(row, recordLabel(row))" />
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -189,6 +239,7 @@ onMounted(fetch);
 
     <DetailDrawer v-model="detailOpen" :title="detail ? recordLabel(detail) : 'Detail'" :record="detail" :columns="res.columns" />
     <ApiKeyDialog v-model="newKey" />
+    <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
   </div>
 </template>

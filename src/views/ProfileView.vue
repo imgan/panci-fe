@@ -39,7 +39,7 @@ async function submit() {
           <el-descriptions :column="1" border>
             <el-descriptions-item label="Nama">{{ auth.admin?.name }}</el-descriptions-item>
             <el-descriptions-item label="Email">{{ auth.admin?.email }}</el-descriptions-item>
-            <el-descriptions-item label="Role"><el-tag>{{ auth.admin?.role }}</el-tag></el-descriptions-item>
+            <el-descriptions-item label="Role"><el-tag>{{ auth.admin?.role?.name }}</el-tag></el-descriptions-item>
             <el-descriptions-item label="Login Terakhir">{{ datetime(auth.admin?.lastLoginAt) }}</el-descriptions-item>
           </el-descriptions>
         </div>

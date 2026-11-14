@@ -16,16 +16,39 @@ export const authApi = {
   changePassword: (data) => http.put('/auth/password', data),
 };
 
-export const dashboardApi = { summary: () => http.get('/dashboard') };
+export const dashboardApi = {
+  summary: () => http.get('/dashboard'),
+  analytics: (from, to) => http.get('/dashboard/analytics', { params: { from, to } }),
+};
 
 export const memberApi = {
   ...resourceApi('members'),
   adjustPoints: (id, points, reason) => http.post(`/members/${id}/adjust-points`, { points, reason }),
 };
 
+export const docsApi = { openapi: (scope) => http.get('/docs/openapi', { params: { scope } }) };
+
+export const roleApi = {
+  ...resourceApi('roles'),
+  catalog: () => http.get('/roles/permissions'),
+};
+
 export const apiKeyApi = {
   ...resourceApi('api-keys'),
   regenerate: (id) => http.post(`/api-keys/${id}/regenerate`),
+  reveal: (id) => http.post(`/api-keys/${id}/reveal`),
+};
+
+// Upload gambar ke penyimpanan lokal BE (body = file mentah)
+export const uploadApi = {
+  image: (file, folder = 'vouchers') => http.post('/uploads/image', file, { params: { folder }, headers: { 'Content-Type': file.type } }),
+};
+
+export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
+
+export const rewardApi = {
+  ...resourceApi('rewards'),
+  redeem: (id, memberId) => http.post(`/rewards/${id}/redeem`, { memberId }),
 };
 
 export const voucherApi = {

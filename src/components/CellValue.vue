@@ -12,6 +12,13 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
 
 <template>
   <template v-if="col.format">{{ col.format(value, row) }}</template>
+  <img v-else-if="col.type === 'image' && value" :src="value" alt="" class="thumb" loading="lazy" />
+  <span v-else-if="col.type === 'image'" class="muted">-</span>
+  <el-tag v-else-if="col.type === 'badge'" :type="col.badge(value, row).color" size="small">{{ col.badge(value, row).label }}</el-tag>
+  <div v-else-if="col.type === 'progress'" class="progress-cell">
+    <el-progress :percentage="col.progress(row).percent" :stroke-width="8" :show-text="false" color="#2a78d6" />
+    <span>{{ col.progress(row).percent }}% · {{ col.progress(row).text }}</span>
+  </div>
   <el-tag v-else-if="col.type === 'bool'" :type="value ? 'success' : 'info'" size="small" effect="light">
     {{ value ? col.trueLabel ?? 'Aktif' : col.falseLabel ?? 'Nonaktif' }}
   </el-tag>
@@ -20,8 +27,28 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
   <span v-else-if="col.type === 'points'" :class="value > 0 ? 'pts-plus' : 'pts-minus'">{{ value > 0 ? '+' : '' }}{{ f.num(value) }}</span>
   <template v-else-if="col.type === 'number'">{{ f.num(value) }}</template>
   <template v-else-if="col.type === 'currency'">{{ f.rupiah(value) }}</template>
+  <span v-else-if="col.empty && (value == null || value === '')" class="muted">{{ col.empty }}</span>
   <template v-else-if="col.type === 'date'">{{ f.date(value) }}</template>
   <template v-else-if="col.type === 'datetime'">{{ f.datetime(value) }}</template>
   <span v-else-if="value == null || value === ''" class="muted">{{ col.empty ?? '-' }}</span>
   <template v-else>{{ value }}</template>
 </template>
+
+<style scoped>
+.progress-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.thumb {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+.progress-cell span {
+  color: var(--pc-muted);
+}
+</style>

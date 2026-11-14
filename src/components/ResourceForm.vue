@@ -3,6 +3,8 @@
 import { computed, reactive, ref, watch } from 'vue';
 
 import { getPath, toDateInput } from '@/utils/format';
+import ImageUpload from './ImageUpload.vue';
+import PermissionMatrix from './PermissionMatrix.vue';
 import RelationSelect from './RelationSelect.vue';
 
 const props = defineProps({
@@ -14,7 +16,8 @@ const props = defineProps({
 const formRef = ref();
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
-const editableFields = computed(() => props.fields.filter((f) => !(f.createOnly && isEdit.value)));
+// createOnly = hanya saat tambah, editOnly = hanya saat edit
+const editableFields = computed(() => props.fields.filter((f) => !(f.createOnly && isEdit.value) && !(f.editOnly && !isEdit.value)));
 // showIf(model) menyembunyikan field secara kondisional (mis. field per tipe voucher)
 const visibleFields = computed(() => editableFields.value.filter((f) => !f.showIf || f.showIf(model)));
 
@@ -27,6 +30,7 @@ function reset() {
     const raw = props.record ? props.record[f.key] : typeof f.default === 'function' ? f.default() : f.default;
     if (f.type === 'date') model[f.key] = toDateInput(raw);
     else if (f.type === 'password') model[f.key] = '';
+    else if (f.type === 'permissions') model[f.key] = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
     else if (f.type === 'benefits' || f.type === 'tags') model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
     else model[f.key] = raw ?? (f.type === 'switch' ? false : null);
   }
@@ -34,11 +38,14 @@ function reset() {
 }
 watch(() => props.record, reset, { immediate: true });
 
+// Label boleh berupa fungsi dari isi form (mis. label target berubah sesuai jenis target)
+const fieldLabel = (f) => (typeof f.label === 'function' ? f.label(model) : f.label);
+
 const rules = computed(() =>
   Object.fromEntries(
     visibleFields.value
       .filter((f) => f.required || (f.requiredOnCreate && !isEdit.value))
-      .map((f) => [f.key, [{ required: true, message: `${f.label} wajib diisi`, trigger: ['blur', 'change'] }]]),
+      .map((f) => [f.key, [{ required: true, message: `${fieldLabel(f)} wajib diisi`, trigger: ['blur', 'change'] }]]),
   ),
 );
 
@@ -70,11 +77,11 @@ defineExpose({ submit, reset });
 <template>
   <el-form ref="formRef" :model="model" :rules="rules" label-position="top" class="form">
     <el-row :gutter="16">
-      <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits'].includes(f.type) ? 24 : 12" :xs="24">
-        <el-form-item :label="f.label" :prop="f.key" :error="serverError(f.key)">
+      <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image'].includes(f.type) ? 24 : 12" :xs="24">
+        <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)">
           <el-input v-if="f.type === 'text'" v-model="model[f.key]" :placeholder="f.placeholder" clearable />
           <el-input v-else-if="f.type === 'password'" v-model="model[f.key]" type="password" show-password :placeholder="f.placeholder" />
-          <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :rows="3" :placeholder="f.placeholder" />
+          <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :autosize="{ minRows: f.rows ?? 3, maxRows: 12 }" :placeholder="f.placeholder" />
           <el-input-number
             v-else-if="f.type === 'number'"
             v-model="model[f.key]"
@@ -108,6 +115,8 @@ defineExpose({ submit, reset });
             style="width: 100%"
             :placeholder="f.placeholder ?? 'Pilih tanggal'"
           />
+          <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
+          <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
           <el-input-tag v-else-if="f.type === 'tags'" v-model="model[f.key]" placeholder="Ketik lalu Enter" />
           <div v-else-if="f.type === 'benefits'" class="benefits">
             <div v-for="(b, i) in model[f.key]" :key="i" class="benefit-row">

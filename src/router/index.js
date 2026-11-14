@@ -3,13 +3,13 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
 
-// Route aplikasi + guard autentikasi & role
+// Route aplikasi + guard autentikasi & permission (meta.resource = key permission view)
 const resourceRoutes = Object.entries(resources).map(([key, r]) => ({
   path: key,
   name: key,
-  component: () => import('@/views/CrudView.vue'),
+  component: r.view ?? (() => import('@/views/CrudView.vue')),
   props: { resourceKey: key },
-  meta: { title: r.title, roles: r.roles },
+  meta: { title: r.title, resource: key },
 }));
 
 const router = createRouter({
@@ -22,7 +22,7 @@ const router = createRouter({
       children: [
         { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: 'Dashboard' } },
         ...resourceRoutes,
-        { path: 'members/:id', name: 'member-detail', component: () => import('@/views/MemberDetailView.vue'), props: true, meta: { title: 'Detail Member' } },
+        { path: 'members/:id', name: 'member-detail', component: () => import('@/views/MemberDetailView.vue'), props: true, meta: { title: 'Detail Member', resource: 'members' } },
         { path: 'profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { title: 'Profil' } },
       ],
     },
@@ -40,7 +40,7 @@ router.beforeEach(async (to) => {
     auth.logout();
     return { name: 'login' };
   }
-  if (!auth.hasRole(to.meta.roles)) return { name: 'dashboard' };
+  if (to.meta.resource && !auth.can(to.meta.resource)) return { name: 'dashboard' };
   return true;
 });
 
