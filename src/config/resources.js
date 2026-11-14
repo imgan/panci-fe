@@ -22,6 +22,23 @@ const NOTIF_TYPES = [
   { label: 'Keamanan', value: 'SECURITY', color: 'danger' },
   { label: 'Sistem', value: 'SYSTEM', color: 'info' },
 ];
+const ESB_VOUCHER_TYPES = [
+  { label: 'Free Item', value: 'ITEM', color: 'success' },
+  { label: 'Diskon %', value: 'DISCOUNT', color: 'warning' },
+  { label: 'Payment (Rp)', value: 'PAYMENT', color: 'primary' },
+  { label: 'Open Bill Diskon (Rp)', value: 'OPEN_BILL_DISCOUNT_RP', color: 'danger' },
+];
+const ESB_STATUS = [
+  { label: 'Diproses', value: 'PROCESSED', color: 'success' },
+  { label: 'Non-member', value: 'NON_MEMBER', color: 'info' },
+  { label: 'Member tidak ada', value: 'MEMBER_NOT_FOUND', color: 'danger' },
+  { label: 'Outlet tidak ada', value: 'OUTLET_NOT_FOUND', color: 'danger' },
+  { label: 'Void (poin ditarik)', value: 'VOID_REVERSED', color: 'warning' },
+  { label: 'Void (tanpa aksi)', value: 'VOID_NO_ACTION', color: 'info' },
+  { label: 'Diabaikan', value: 'IGNORED', color: 'info' },
+];
+const ESB_TRX_STATUS = [{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
+const isType = (...types) => (m) => types.includes(m.voucherType);
 const GENDERS = [{ label: 'Pria', value: 'PRIA' }, { label: 'Wanita', value: 'WANITA' }, { label: 'Lainnya', value: 'LAINNYA' }];
 const ROLES = [
   { label: 'Super Admin', value: 'SUPER_ADMIN', color: 'danger' },
@@ -98,6 +115,7 @@ export const resources = {
       { key: 'area', label: 'Area', width: 140 },
       { key: 'rating', label: 'Rating', width: 90, sortable: true },
       { key: 'pointMultiplier', label: 'Multiplier', width: 100, format: (v) => `${v}x` },
+      { key: 'outletCode', label: 'Outlet Code ESB', width: 150, empty: '-' },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
     ],
     filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
@@ -113,6 +131,9 @@ export const resources = {
       { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'restaurant' },
       { key: 'latitude', label: 'Latitude', type: 'number', step: 0.000001, precision: 6 },
       { key: 'longitude', label: 'Longitude', type: 'number', step: 0.000001, precision: 6 },
+      { key: 'outletCode', label: 'Outlet Code ESB', type: 'text', placeholder: 'Branch code for External Integration' },
+      { key: 'companyCode', label: 'Company Code ESB', type: 'text' },
+      { key: 'brandName', label: 'Brand Name ESB', type: 'text' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
@@ -164,11 +185,13 @@ export const resources = {
       { key: 'title', label: 'Judul', minWidth: 200 },
       { key: 'member.fullName', label: 'Member', minWidth: 160 },
       { key: 'merchant.name', label: 'Merchant', minWidth: 160, empty: 'Semua Tenant' },
+      { key: 'voucherType', label: 'Tipe ESB', width: 170, type: 'enum', options: ESB_VOUCHER_TYPES },
       { key: 'validUntil', label: 'Berlaku s/d', width: 130, type: 'date', sortable: true },
       { key: 'status', label: 'Status', width: 120, type: 'enum', options: VOUCHER_STATUS },
     ],
     filters: [
       { key: 'status', label: 'Status', type: 'select', options: VOUCHER_STATUS },
+      { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
       { key: 'memberId', label: 'Member', ...memberRel },
       { key: 'merchantId', label: 'Merchant', ...merchantRel },
     ],
@@ -183,6 +206,13 @@ export const resources = {
       { key: 'cost', label: 'Nilai Poin', type: 'number', min: 0, default: 0 },
       { key: 'validUntil', label: 'Berlaku s/d', type: 'date', required: true },
       { key: 'status', label: 'Status', type: 'select', options: VOUCHER_STATUS, default: 'ACTIVE' },
+      { key: 'voucherType', label: 'Tipe Voucher ESB', type: 'select', options: ESB_VOUCHER_TYPES, placeholder: 'Kosong = tidak dikirim ke POS' },
+      { key: 'minSpend', label: 'Min. Belanja (Rp)', type: 'number', min: 0, step: 1000, default: 0 },
+      { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'OPEN_BILL_DISCOUNT_RP') },
+      { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
+      { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
+      { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
+      { key: 'amount', label: 'Nominal (Rp)', type: 'number', min: 0, step: 1000, showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
     ],
   },
 
@@ -295,6 +325,53 @@ export const resources = {
     filters: [{ key: 'merchantId', label: 'Merchant', ...merchantRel }, { key: 'memberId', label: 'Member', ...memberRel }],
   },
 
+  'esb-transactions': {
+    title: 'Transaksi ESB',
+    subtitle: 'Log transaksi masuk dari ESB POS (Post Transaction) & hasil proses poin',
+    icon: 'Connection',
+    endpoint: 'esb-transactions',
+    readOnly: true,
+    columns: [
+      { key: 'createdAt', label: 'Diterima', width: 170, type: 'datetime', sortable: true },
+      { key: 'salesNo', label: 'Sales No', width: 180 },
+      { key: 'transNo', label: 'Bill No', width: 170 },
+      { key: 'statusId', label: 'Status POS', width: 110, type: 'enum', options: ESB_TRX_STATUS },
+      { key: 'outletCode', label: 'Outlet', width: 120 },
+      { key: 'member.fullName', label: 'Member', minWidth: 160, empty: '-' },
+      { key: 'grandTotal', label: 'Grand Total', width: 130, type: 'currency', sortable: true },
+      { key: 'pointsEarned', label: 'Poin', width: 90, type: 'points', sortable: true },
+      { key: 'processStatus', label: 'Hasil', width: 170, type: 'enum', options: ESB_STATUS },
+      { key: 'note', label: 'Catatan', minWidth: 220, empty: '-' },
+      { key: 'referenceNumber', label: 'Reference Number', minWidth: 300 },
+    ],
+    filters: [
+      { key: 'processStatus', label: 'Hasil', type: 'select', options: ESB_STATUS },
+      { key: 'statusId', label: 'Status POS', type: 'select', options: ESB_TRX_STATUS },
+      { key: 'merchantId', label: 'Merchant', ...merchantRel },
+    ],
+  },
+
+  'api-keys': {
+    title: 'API Key',
+    subtitle: 'Key untuk sistem eksternal (ESB POS), dikirim di header mid-client-key',
+    icon: 'Key',
+    endpoint: 'api-keys',
+    roles: ['SUPER_ADMIN'],
+    columns: [
+      { key: 'name', label: 'Nama', minWidth: 200 },
+      { key: 'keyPrefix', label: 'Key', width: 160, format: (v) => v + '••••••••' },
+      { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
+      { key: 'lastUsedAt', label: 'Terakhir Dipakai', width: 170, type: 'datetime', sortable: true },
+      { key: 'regeneratedAt', label: 'Regenerate Terakhir', width: 170, type: 'datetime' },
+      { key: 'createdAt', label: 'Dibuat', width: 170, type: 'datetime', sortable: true },
+    ],
+    filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
+    fields: [
+      { key: 'name', label: 'Nama', type: 'text', required: true, full: true, placeholder: 'mis. ESB POS Production' },
+      { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
+    ],
+  },
+
   admins: {
     title: 'Admin CMS',
     subtitle: 'Pengguna dashboard (khusus Super Admin)',
@@ -324,5 +401,6 @@ export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'transactions', 'receipts'] },
   { title: 'Katalog', items: ['merchants', 'rewards', 'vouchers', 'promos', 'stamp-programs'] },
   { title: 'Engagement', items: ['notifications'] },
+  { title: 'Integrasi ESB', items: ['esb-transactions', 'api-keys'] },
   { title: 'Sistem', items: ['admins'] },
 ];

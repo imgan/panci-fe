@@ -3,8 +3,11 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { voucherApi } from '@/api';
+import { ElMessage, ElMessageBox } from 'element-plus';
+
+import { apiKeyApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
+import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
@@ -28,6 +31,7 @@ const detailOpen = ref(false);
 const detail = ref(null);
 const adjustOpen = ref(false);
 const adjustMember = ref(null);
+const newKey = ref(null);
 
 let searchTimer;
 const onSearch = () => {
@@ -63,7 +67,23 @@ async function openDetail(row) {
 
 async function submit() {
   const payload = await formRef.value.submit();
-  if (await save(editing.value?.id, payload)) formOpen.value = false;
+  const result = await save(editing.value?.id, payload);
+  if (!result) return;
+  formOpen.value = false;
+  if (result.data?.key) newKey.value = result.data;
+}
+
+// Regenerate API key: key lama langsung tidak berlaku
+async function regenerate(row) {
+  await ElMessageBox.confirm(`Regenerate key "${row.name}"? Key lama langsung tidak berlaku dan sistem yang memakainya harus diperbarui.`, 'Regenerate API Key', {
+    type: 'warning',
+    confirmButtonText: 'Regenerate',
+    cancelButtonText: 'Batal',
+  });
+  const res = await apiKeyApi.regenerate(row.id);
+  ElMessage.success('API key berhasil di-regenerate');
+  newKey.value = res.data;
+  fetch();
 }
 
 async function markUsed(row) {
@@ -125,7 +145,7 @@ onMounted(fetch);
         >
           <template #default="{ row }"><CellValue :row="row" :col="c" /></template>
         </el-table-column>
-        <el-table-column label="Aksi" fixed="right" :width="canWrite ? 190 : 90" align="center">
+        <el-table-column label="Aksi" fixed="right" :width="canWrite ? 230 : 90" align="center">
           <template #default="{ row }">
             <el-tooltip content="Detail"><el-button :icon="'View'" circle size="small" @click="openDetail(row)" /></el-tooltip>
             <template v-if="canWrite">
@@ -135,6 +155,9 @@ onMounted(fetch);
               </el-tooltip>
               <el-tooltip v-if="resourceKey === 'vouchers' && row.status === 'ACTIVE'" content="Tandai Terpakai">
                 <el-button :icon="'Check'" circle size="small" type="success" plain @click="markUsed(row)" />
+              </el-tooltip>
+              <el-tooltip v-if="resourceKey === 'api-keys'" content="Regenerate Key">
+                <el-button :icon="'RefreshRight'" circle size="small" type="warning" plain @click="regenerate(row)" />
               </el-tooltip>
               <el-tooltip content="Hapus"><el-button :icon="'Delete'" circle size="small" type="danger" plain @click="remove(row, recordLabel(row))" /></el-tooltip>
             </template>
@@ -165,6 +188,7 @@ onMounted(fetch);
     </el-dialog>
 
     <DetailDrawer v-model="detailOpen" :title="detail ? recordLabel(detail) : 'Detail'" :record="detail" :columns="res.columns" />
+    <ApiKeyDialog v-model="newKey" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
   </div>
 </template>

@@ -26,16 +26,15 @@ export function useCrud(endpoint) {
     }
   }
 
-  // Simpan data (create bila id null) — kembalikan true jika sukses
+  // Simpan data (create bila id null) — kembalikan response jika sukses, false jika gagal
   async function save(id, payload) {
     saving.value = true;
     serverErrors.value = [];
     try {
-      if (id) await api.update(id, payload);
-      else await api.create(payload);
+      const res = id ? await api.update(id, payload) : await api.create(payload);
       ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
       await fetch();
-      return true;
+      return res;
     } catch (e) {
       serverErrors.value = e.errors ?? [];
       return false;

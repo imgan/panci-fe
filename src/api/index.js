@@ -23,6 +23,11 @@ export const memberApi = {
   adjustPoints: (id, points, reason) => http.post(`/members/${id}/adjust-points`, { points, reason }),
 };
 
+export const apiKeyApi = {
+  ...resourceApi('api-keys'),
+  regenerate: (id) => http.post(`/api-keys/${id}/regenerate`),
+};
+
 export const voucherApi = {
   ...resourceApi('vouchers'),
   markUsed: (id) => http.patch(`/vouchers/${id}/use`),

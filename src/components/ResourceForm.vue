@@ -14,7 +14,9 @@ const props = defineProps({
 const formRef = ref();
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
-const visibleFields = computed(() => props.fields.filter((f) => !(f.createOnly && isEdit.value)));
+const editableFields = computed(() => props.fields.filter((f) => !(f.createOnly && isEdit.value)));
+// showIf(model) menyembunyikan field secara kondisional (mis. field per tipe voucher)
+const visibleFields = computed(() => editableFields.value.filter((f) => !f.showIf || f.showIf(model)));
 
 // Label relasi awal saat edit (mis. merchantId -> merchant.name)
 const relationLabel = (f) => (props.record ? getPath(props.record, `${f.key.replace(/Id$/, '')}.${f.labelKey}`) : null);
@@ -46,7 +48,11 @@ const serverError = (key) => props.serverErrors.find((e) => e.field === key)?.me
 async function submit() {
   await formRef.value.validate();
   const payload = {};
-  for (const f of visibleFields.value) {
+  for (const f of editableFields.value) {
+    if (f.showIf && !f.showIf(model)) {
+      payload[f.key] = null;
+      continue;
+    }
     let v = model[f.key];
     if (f.type === 'password' && !v) continue;
     if (v === '' || v === undefined) v = null;
