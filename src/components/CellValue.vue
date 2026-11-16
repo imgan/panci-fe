@@ -2,6 +2,7 @@
 <script setup>
 import { computed } from 'vue';
 
+import { assetUrl } from '@/api/http';
 import * as f from '@/utils/format';
 
 const props = defineProps({ row: { type: Object, required: true }, col: { type: Object, required: true } });
@@ -12,7 +13,7 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
 
 <template>
   <template v-if="col.format">{{ col.format(value, row) }}</template>
-  <img v-else-if="col.type === 'image' && value" :src="value" alt="" class="thumb" loading="lazy" />
+  <img v-else-if="col.type === 'image' && value" :src="assetUrl(value)" alt="" class="thumb" loading="lazy" />
   <span v-else-if="col.type === 'image'" class="muted">-</span>
   <el-tag v-else-if="col.type === 'badge'" :type="col.badge(value, row).color" size="small">{{ col.badge(value, row).label }}</el-tag>
   <div v-else-if="col.type === 'progress'" class="progress-cell">

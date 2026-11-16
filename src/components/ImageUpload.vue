@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { ref } from 'vue';
 
 import { uploadApi } from '@/api';
+import { assetUrl } from '@/api/http';
 
 const props = defineProps({
   folder: { type: String, default: 'vouchers' },
@@ -36,7 +37,7 @@ async function onPick(e) {
 
 async function copyLink() {
   try {
-    await navigator.clipboard.writeText(new URL(model.value, window.location.origin).href);
+    await navigator.clipboard.writeText(assetUrl(model.value));
     ElMessage.success('Link gambar disalin');
   } catch {
     ElMessage.warning('Gagal menyalin link');
@@ -47,7 +48,7 @@ async function copyLink() {
 <template>
   <div class="image-upload">
     <div v-if="model" class="preview">
-      <img v-if="!broken" :src="model" alt="Pratinjau gambar" @error="broken = true" />
+      <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @error="broken = true" />
       <div v-else class="broken"><el-icon><Picture /></el-icon><span>Gambar tidak bisa dimuat</span></div>
     </div>
     <div v-else class="empty" @click="input.click()">
