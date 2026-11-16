@@ -6,6 +6,8 @@ services:
     ports:
       - "5173:5173"
     environment:
-      # Tujuan proxy /api dari nginx container
-      BACKEND_URL: https://pancious-be.cranium.id
+      # Tujuan proxy /api: container BE di host yang sama (port 4000), tanpa lewat domain publik
+      BACKEND_URL: http://host.docker.internal:4000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
