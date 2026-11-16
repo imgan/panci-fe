@@ -53,7 +53,7 @@ const onSort = ({ prop, order }) => {
   fetch();
 };
 
-const recordLabel = (row) => row.title ?? row.name ?? row.fullName ?? row.code ?? row.invoice ?? `#${row.id}`;
+const recordLabel = (row) => row.title ?? row.name ?? row.fullName ?? row.code ?? row.invoice ?? (row.method && row.path ? `${row.method} ${row.path}` : `#${row.id}`);
 
 function openCreate() {
   editing.value = null;
@@ -237,7 +237,14 @@ async function recalculate(row) {
       </template>
     </el-dialog>
 
-    <DetailDrawer v-model="detailOpen" :title="detail ? recordLabel(detail) : 'Detail'" :record="detail" :columns="res.columns" />
+    <DetailDrawer
+      v-model="detailOpen"
+      :title="detail ? recordLabel(detail) : 'Detail'"
+      :record="detail"
+      :columns="res.columns"
+      :json-fields="res.jsonFields ?? []"
+      :size="res.drawerSize ?? '520px'"
+    />
     <ApiKeyDialog v-model="newKey" />
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />

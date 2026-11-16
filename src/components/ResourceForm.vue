@@ -3,6 +3,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 
 import { getPath, toDateInput } from '@/utils/format';
+import CurrencyInput from './CurrencyInput.vue';
 import ImageUpload from './ImageUpload.vue';
 import PermissionMatrix from './PermissionMatrix.vue';
 import RelationSelect from './RelationSelect.vue';
@@ -82,6 +83,7 @@ defineExpose({ submit, reset });
           <el-input v-if="f.type === 'text'" v-model="model[f.key]" :placeholder="f.placeholder" clearable />
           <el-input v-else-if="f.type === 'password'" v-model="model[f.key]" type="password" show-password :placeholder="f.placeholder" />
           <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :autosize="{ minRows: f.rows ?? 3, maxRows: 12 }" :placeholder="f.placeholder" />
+          <CurrencyInput v-else-if="f.type === 'currency' || (f.type === 'number' && f.currencyIf?.(model))" v-model="model[f.key]" :placeholder="f.placeholder ?? '0'" />
           <el-input-number
             v-else-if="f.type === 'number'"
             v-model="model[f.key]"

@@ -59,6 +59,12 @@ const ESB_STATUS = [
   { label: 'Void (tanpa aksi)', value: 'VOID_NO_ACTION', color: 'info' },
   { label: 'Diabaikan', value: 'IGNORED', color: 'info' },
 ];
+// Log API ESB: method, endpoint & warna status HTTP
+const HTTP_METHODS = [{ label: 'GET', value: 'GET', color: 'success' }, { label: 'POST', value: 'POST', color: 'warning' }];
+const ESB_ENDPOINTS = ['/api/esb/member', '/api/esb/member/voucher', '/api/esb/voucher', '/api/esb/voucher/burn', '/api/esb/transaction'].map((v) => ({ label: v.replace('/api/esb', ''), value: v }));
+const HTTP_STATUS_FILTER = [200, 201, 400, 401, 404, 409, 422, 500].map((v) => ({ label: String(v), value: v }));
+const httpStatusBadge = (v) => ({ label: String(v), color: v >= 500 ? 'danger' : v >= 400 ? 'warning' : 'success' });
+
 const ESB_TRX_STATUS = [{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
 const isType = (...types) => (m) => types.includes(m.voucherType);
 const templateRel = { type: 'relation', endpoint: 'voucher-templates', labelKey: 'title' };
@@ -153,7 +159,7 @@ export const resources = {
     fields: [
       { key: 'name', label: 'Nama', type: 'text', required: true, placeholder: 'Blue / Silver / Gold' },
       { key: 'title', label: 'Judul', type: 'text', required: true },
-      { key: 'minSpend', label: 'Minimal Belanja 365 Hari (Rp)', type: 'number', required: true, min: 0, step: 100000, default: 0 },
+      { key: 'minSpend', label: 'Minimal Belanja 365 Hari', type: 'currency', required: true, default: 0 },
     ],
   },
 
@@ -284,9 +290,9 @@ export const resources = {
       { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
       { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
       { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
-      { key: 'amount', label: 'Nominal (Rp)', type: 'number', min: 0, step: 1000, showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
+      { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'OPEN_BILL_DISCOUNT_RP') },
-      { key: 'minSpend', label: 'Min. Belanja (Rp)', type: 'number', min: 0, step: 1000, default: 0 },
+      { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
       { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true },
       { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini' },
@@ -357,8 +363,10 @@ export const resources = {
       { key: 'type', label: 'Jenis Target', type: 'select', options: CHALLENGE_TYPES, required: true, default: 'SPEND' },
       {
         key: 'target',
-        label: (m) => (m.type === 'SPEND' ? 'Target belanja sebelum pajak (Rp)' : m.type === 'OUTLETS' ? 'Target jumlah outlet berbeda' : 'Target jumlah transaksi'),
+        label: (m) => (m.type === 'SPEND' ? 'Target belanja sebelum pajak' : m.type === 'OUTLETS' ? 'Target jumlah outlet berbeda' : 'Target jumlah transaksi'),
         type: 'number',
+        // Target SPEND berupa nominal Rupiah
+        currencyIf: (m) => m.type === 'SPEND',
         min: 1,
         step: 1,
         required: true,
@@ -535,6 +543,37 @@ export const resources = {
     ],
   },
 
+  'esb-logs': {
+    title: 'Log API ESB',
+    subtitle: 'Request & response mentah setiap panggilan API ESB (klik ikon mata untuk raw JSON)',
+    icon: 'Tickets',
+    endpoint: 'esb-logs',
+    readOnly: true,
+    drawerSize: '760px',
+    // Ditampilkan sebagai raw JSON di drawer detail
+    jsonFields: [
+      { key: 'requestBody', label: 'Request Body' },
+      { key: 'responseBody', label: 'Response Body' },
+      { key: 'query', label: 'Query Params' },
+      { key: 'requestHeaders', label: 'Request Headers' },
+    ],
+    columns: [
+      { key: 'createdAt', label: 'Waktu', width: 170, type: 'datetime', sortable: true },
+      { key: 'method', label: 'Method', width: 90, type: 'enum', options: HTTP_METHODS },
+      { key: 'path', label: 'Endpoint', minWidth: 220 },
+      { key: 'statusCode', label: 'Status', width: 90, type: 'badge', badge: httpStatusBadge, sortable: true },
+      { key: 'durationMs', label: 'Durasi', width: 100, format: (v) => `${num(v)} ms`, sortable: true },
+      { key: 'apiKeyName', label: 'API Key', minWidth: 140, empty: '-' },
+      { key: 'ip', label: 'IP', width: 140, empty: '-' },
+    ],
+    filters: [
+      { key: 'path', label: 'Endpoint', type: 'select', options: ESB_ENDPOINTS },
+      { key: 'method', label: 'Method', type: 'select', options: HTTP_METHODS },
+      { key: 'statusCode', label: 'Status', type: 'select', options: HTTP_STATUS_FILTER },
+      { key: 'apiKeyId', label: 'API Key', type: 'relation', endpoint: 'api-keys', labelKey: 'name' },
+    ],
+  },
+
   'api-docs': {
     title: 'Dokumentasi API',
     subtitle: 'Swagger API ESB & CMS',
@@ -631,6 +670,6 @@ export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
   { title: 'Katalog', items: ['merchants', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
-  { title: 'Integrasi ESB', items: ['esb-transactions', 'api-docs', 'api-keys'] },
+  { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['admins', 'roles', 'audit-logs'] },
 ];

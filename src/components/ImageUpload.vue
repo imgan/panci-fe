@@ -1,4 +1,4 @@
-<!-- Upload gambar ke penyimpanan lokal BE: pratinjau, ganti, hapus; v-model berisi link gambar (/api/uploads/...) -->
+<!-- Upload gambar ke storage BE (S3 / lokal): pratinjau, ganti, hapus; v-model berisi URL gambar (https://... S3, atau /api/uploads/... lokal) -->
 <script setup>
 import { ElMessage } from 'element-plus';
 import { ref } from 'vue';

@@ -1,5 +1,6 @@
-<!-- Drawer detail record (read-only): kolom tabel, field tambahan berlabel Indonesia, perubahan audit, item struk & riwayat -->
+<!-- Drawer detail record (read-only): kolom tabel, field tambahan berlabel Indonesia, raw JSON, perubahan audit, item struk & riwayat -->
 <script setup>
+import { ElMessage } from 'element-plus';
 import { computed } from 'vue';
 
 import * as f from '@/utils/format';
@@ -11,8 +12,26 @@ const props = defineProps({
   title: { type: String, default: 'Detail' },
   record: { type: Object, default: null },
   columns: { type: Array, default: () => [] },
+  // Field yang ditampilkan sebagai raw JSON (mis. request/response API): [{ key, label }]
+  jsonFields: { type: Array, default: () => [] },
+  size: { type: String, default: '520px' },
 });
 const emit = defineEmits(['update:modelValue']);
+
+// Blok raw JSON: field kosong (null/undefined) tidak ditampilkan
+const jsonBlocks = computed(() =>
+  props.jsonFields
+    .filter((j) => props.record && props.record[j.key] != null)
+    .map((j) => ({ ...j, text: typeof props.record[j.key] === 'string' ? props.record[j.key] : JSON.stringify(props.record[j.key], null, 2) })),
+);
+async function copyJson(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    ElMessage.success('JSON disalin');
+  } catch {
+    ElMessage.warning('Gagal menyalin');
+  }
+}
 
 // Label Indonesia untuk field yang tidak ada di kolom tabel
 const LABELS = {
@@ -89,7 +108,7 @@ const label = (k) => LABELS[k] ?? humanize(k);
 // Field tambahan: sembunyikan id, id relasi, field internal & yang sudah tampil di kolom
 const extra = computed(() => {
   if (!props.record) return [];
-  const shown = new Set(props.columns.map((c) => c.key.split('.')[0]));
+  const shown = new Set([...props.columns.map((c) => c.key.split('.')[0]), ...props.jsonFields.map((j) => j.key)]);
   return Object.entries(props.record).filter(
     ([k, v]) => !shown.has(k) && !HIDDEN.has(k) && !k.startsWith('_') && !/Id$/.test(k) && (v == null || typeof v !== 'object' || Array.isArray(v)),
   );
@@ -130,7 +149,7 @@ const changeRows = computed(() => {
 </script>
 
 <template>
-  <el-drawer :model-value="modelValue" :title="title" size="520px" @update:model-value="emit('update:modelValue', $event)">
+  <el-drawer :model-value="modelValue" :title="title" :size="size" @update:model-value="emit('update:modelValue', $event)">
     <template v-if="record">
       <el-descriptions :column="1" border>
         <el-descriptions-item v-for="c in columns" :key="c.key" :label="c.label">
@@ -138,6 +157,15 @@ const changeRows = computed(() => {
         </el-descriptions-item>
         <el-descriptions-item v-for="[k, v] in extra" :key="k" :label="label(k)">{{ fmtExtra(k, v) }}</el-descriptions-item>
       </el-descriptions>
+
+      <div v-for="j in jsonBlocks" :key="j.key" class="json-block">
+        <div class="json-head">
+          <h4>{{ j.label }}</h4>
+          <el-button size="small" :icon="'DocumentCopy'" @click="copyJson(j.text)">Salin</el-button>
+        </div>
+        <pre class="json">{{ j.text }}</pre>
+      </div>
+      <p v-if="jsonFields.length && !jsonBlocks.length" class="muted">Tidak ada data JSON.</p>
 
       <template v-if="changeRows">
         <h4>Detail Perubahan</h4>
@@ -179,6 +207,32 @@ const changeRows = computed(() => {
 </template>
 
 <style scoped>
+.json-block {
+  margin-top: 16px;
+}
+.json-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.json-head h4 {
+  margin: 0;
+}
+.json {
+  margin: 8px 0 0;
+  padding: 12px;
+  max-height: 420px;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid var(--el-border-color);
+  background: var(--el-fill-color-lighter);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  user-select: text;
+}
 .muted {
   margin-top: 6px;
   color: var(--el-text-color-secondary);
