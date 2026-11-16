@@ -10,7 +10,15 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
-const http = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api/v1', timeout: 20000 });
+// Base URL API CMS dari env: path relatif (/api/v1, lewat proxy / domain yang sama) atau URL lengkap (https://api.pancious.id/api/v1)
+export const API_URL = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
+// Origin backend, dipakai untuk gambar upload lokal (/api/uploads/...), Swagger & base URL ESB
+export const API_ORIGIN = new URL(API_URL, window.location.origin).origin;
+
+// URL gambar: link lengkap (S3 / eksternal) apa adanya; path lokal BE (/api/uploads/...) diarahkan ke origin backend
+export const assetUrl = (v) => (!v || /^(https?:|data:|blob:)/i.test(v) ? v : `${API_ORIGIN}${v.startsWith('/') ? '' : '/'}${v}`);
+
+const http = axios.create({ baseURL: API_URL, timeout: 20000 });
 
 http.interceptors.request.use((config) => {
   const token = tokenStorage.get();
