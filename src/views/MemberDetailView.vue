@@ -1,11 +1,11 @@
-<!-- Detail member: profil, poin, voucher, stamp & riwayat transaksi -->
+<!-- Detail member: profil, poin, voucher & riwayat transaksi -->
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 
 import { memberApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import { useAuthStore } from '@/stores/auth';
-import { date, datetime, num } from '@/utils/format';
+import { date, datetime, num, rupiah } from '@/utils/format';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAuthStore();
@@ -36,7 +36,7 @@ const counts = computed(() => member.value?._count ?? {});
         <h1>{{ member?.fullName ?? 'Member' }}</h1>
         <p v-if="member">{{ member.memberCode }} · Member sejak {{ date(member.createdAt) }}</p>
       </div>
-      <el-button v-if="auth.canWrite && member" type="warning" :icon="'Coin'" @click="adjustOpen = true">Sesuaikan Poin</el-button>
+      <el-button v-if="auth.can('members', 'update') && member" type="warning" :icon="'Coin'" @click="adjustOpen = true">Sesuaikan Poin</el-button>
     </div>
 
     <template v-if="member">
@@ -46,7 +46,8 @@ const counts = computed(() => member.value?._count ?? {});
             <span>Saldo Poin</span>
             <strong>{{ num(member.points) }}</strong>
             <el-tag effect="dark" color="#855300" style="border: none">{{ member.tier?.title ?? 'Tanpa Tier' }}</el-tag>
-            <span class="exp">Kedaluwarsa {{ date(member.pointsExpiry) }}</span>
+            <span class="exp">{{ member.pointsExpiry ? `Poin terdekat hangus ${date(member.pointsExpiry)}` : 'Tidak ada poin aktif' }}</span>
+            <span class="exp">Belanja 365 hari: {{ rupiah(member.spend365) }}</span>
           </div>
           <div class="card">
             <el-descriptions :column="1" size="small">
@@ -56,6 +57,8 @@ const counts = computed(() => member.value?._count ?? {});
               <el-descriptions-item label="Tgl Lahir">{{ date(member.birthDate) }}</el-descriptions-item>
               <el-descriptions-item label="Gender">{{ GENDER[member.gender] ?? '-' }}</el-descriptions-item>
               <el-descriptions-item label="Referral">{{ member.referralCode ?? '-' }}</el-descriptions-item>
+              <el-descriptions-item label="Login Terakhir">{{ member.lastLoginAt ? datetime(member.lastLoginAt) : 'Belum pernah' }}</el-descriptions-item>
+              <el-descriptions-item label="Update Password">{{ member.passwordChangedAt ? datetime(member.passwordChangedAt) : 'Belum diset' }}</el-descriptions-item>
               <el-descriptions-item label="Status">
                 <el-tag :type="member.isActive ? 'success' : 'info'" size="small">{{ member.isActive ? 'Aktif' : 'Nonaktif' }}</el-tag>
               </el-descriptions-item>
@@ -67,24 +70,12 @@ const counts = computed(() => member.value?._count ?? {});
         </el-col>
 
         <el-col :xs="24" :lg="16">
-          <div class="card" style="margin-bottom: 16px">
-            <h3>Kartu Stamp</h3>
-            <el-empty v-if="!member.stamps.length" description="Belum ikut program stamp" :image-size="60" />
-            <div v-for="s in member.stamps" :key="s.id" class="stamp">
-              <div class="stamp-head">
-                <strong>{{ s.program.title }}</strong>
-                <span class="muted">{{ s.program.merchant.name }} · {{ s.collected }}/{{ s.program.totalStamps }} cap</span>
-              </div>
-              <el-progress :percentage="Math.round((s.collected / s.program.totalStamps) * 100)" :stroke-width="10" color="#a33900" />
-            </div>
-          </div>
-
           <el-tabs type="border-card">
             <el-tab-pane :label="`Voucher (${counts.vouchers ?? 0})`">
               <el-table :data="member.vouchers" size="small">
                 <el-table-column prop="code" label="Kode" width="160" />
                 <el-table-column prop="title" label="Judul" min-width="180" show-overflow-tooltip />
-                <el-table-column label="Merchant" min-width="140"><template #default="{ row }">{{ row.merchant?.name ?? 'Semua Tenant' }}</template></el-table-column>
+                <el-table-column label="Outlet" min-width="140"><template #default="{ row }">{{ row.merchant?.name ?? 'Semua Outlet' }}</template></el-table-column>
                 <el-table-column label="Berlaku s/d" width="120"><template #default="{ row }">{{ date(row.validUntil) }}</template></el-table-column>
                 <el-table-column label="Status" width="110">
                   <template #default="{ row }"><el-tag :type="VSTATUS[row.status][1]" size="small">{{ VSTATUS[row.status][0] }}</el-tag></template>
@@ -125,7 +116,5 @@ const counts = computed(() => member.value?._count ?? {});
   .exp { font-size: 12px; opacity: 0.8; }
 }
 h3 { margin: 0 0 12px; font-size: 16px; }
-.stamp { margin-bottom: 12px; }
-.stamp-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
 .page-header h1 { margin-top: 4px; }
 </style>

@@ -1,125 +1,309 @@
-<!-- Dashboard ringkasan statistik program loyalti -->
+<!-- Dashboard: omset, voucher & poin per rentang tanggal (grafik) + ringkasan program loyalti -->
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import dayjs from 'dayjs';
+import { computed, onMounted, ref, watch } from 'vue';
 
+import TimeSeriesChart from '@/components/TimeSeriesChart.vue';
 import { dashboardApi } from '@/api';
-import { datetime, num, rupiah } from '@/utils/format';
+import { compact, datetime, num, rupiah, rupiahCompact } from '@/utils/format';
 
+// Warna kategori tetap (slot 1 biru, slot 2 oranye) — dipakai konsisten di semua grafik
+const C1 = '#2a78d6';
+const C2 = '#eb6834';
+
+const summary = ref(null);
 const data = ref(null);
-const loading = ref(true);
+const loading = ref(false);
+const today = dayjs().format('YYYY-MM-DD');
+const range = ref([dayjs().subtract(29, 'day').format('YYYY-MM-DD'), today]);
+const grain = ref('auto');
 
-onMounted(async () => {
+const d = (n) => dayjs().subtract(n, 'day').toDate();
+const shortcuts = [
+  { text: 'Hari ini', value: () => [d(0), d(0)] },
+  { text: 'Kemarin', value: () => [d(1), d(1)] },
+  { text: '7 hari terakhir', value: () => [d(6), d(0)] },
+  { text: '30 hari terakhir', value: () => [d(29), d(0)] },
+  { text: 'Bulan ini', value: () => [dayjs().startOf('month').toDate(), d(0)] },
+  { text: 'Bulan lalu', value: () => [dayjs().subtract(1, 'month').startOf('month').toDate(), dayjs().subtract(1, 'month').endOf('month').toDate()] },
+  { text: '90 hari terakhir', value: () => [d(89), d(0)] },
+  { text: 'Tahun ini', value: () => [dayjs().startOf('year').toDate(), d(0)] },
+];
+const disabledDate = (t) => dayjs(t).isAfter(dayjs(), 'day');
+
+async function load() {
+  loading.value = true;
   try {
-    data.value = (await dashboardApi.summary()).data;
+    data.value = (await dashboardApi.analytics(range.value?.[0], range.value?.[1])).data;
   } finally {
     loading.value = false;
   }
+}
+watch(range, load);
+onMounted(async () => {
+  load();
+  summary.value = (await dashboardApi.summary()).data;
 });
 
-const stats = computed(() => {
-  const t = data.value?.totals ?? {};
+// ---- Pengelompokan grafik: harian / mingguan / bulanan ----
+const effectiveGrain = computed(() => {
+  if (grain.value !== 'auto') return grain.value;
+  const days = data.value?.range.days ?? 0;
+  return days <= 62 ? 'day' : days <= 180 ? 'week' : 'month';
+});
+const buckets = computed(() => {
+  const rows = data.value?.daily ?? [];
+  const g = effectiveGrain.value;
+  const map = new Map();
+  for (const r of rows) {
+    const t = dayjs(r.date);
+    const key = g === 'day' ? r.date : g === 'week' ? t.subtract((t.day() + 6) % 7, 'day').format('YYYY-MM-DD') : t.format('YYYY-MM');
+    const b = map.get(key) ?? { key, first: r.date, last: r.date, omsetMember: 0, omsetNonMember: 0, transactions: 0, vouchersIssued: 0, vouchersUsed: 0, pointsEarned: 0, pointsRedeemed: 0, newMembers: 0 };
+    for (const k of ['omsetMember', 'omsetNonMember', 'transactions', 'vouchersIssued', 'vouchersUsed', 'pointsEarned', 'pointsRedeemed', 'newMembers']) b[k] += r[k];
+    b.last = r.date;
+    map.set(key, b);
+  }
+  return [...map.values()];
+});
+const axisLabels = computed(() =>
+  buckets.value.map((b) => (effectiveGrain.value === 'month' ? dayjs(b.first).format('MMM YY') : dayjs(b.first).format('D MMM'))),
+);
+const tipLabels = computed(() =>
+  buckets.value.map((b) => {
+    if (effectiveGrain.value === 'day') return dayjs(b.first).format('dddd, D MMM YYYY');
+    if (effectiveGrain.value === 'month') return dayjs(b.first).format('MMMM YYYY');
+    return `${dayjs(b.first).format('D MMM')} – ${dayjs(b.last).format('D MMM YYYY')}`;
+  }),
+);
+const col = (k) => buckets.value.map((b) => b[k]);
+const grainLabel = computed(() => ({ day: 'per hari', week: 'per minggu', month: 'per bulan' })[effectiveGrain.value]);
+
+const salesSeries = computed(() => [
+  { key: 'm', label: 'Member', color: C1, values: col('omsetMember') },
+  { key: 'n', label: 'Non-member', color: C2, values: col('omsetNonMember') },
+]);
+const voucherSeries = computed(() => [
+  { key: 'i', label: 'Diterbitkan', color: C1, values: col('vouchersIssued') },
+  { key: 'u', label: 'Dipakai', color: C2, values: col('vouchersUsed') },
+]);
+const pointSeries = computed(() => [
+  { key: 'e', label: 'Diterbitkan', color: C1, values: col('pointsEarned') },
+  { key: 'r', label: 'Ditukar', color: C2, values: col('pointsRedeemed') },
+]);
+
+// ---- Kartu ringkasan ----
+function delta(cur, prev) {
+  if (!prev) return cur ? { text: 'Baru (periode lalu 0)', cls: 'flat' } : null;
+  const p = ((cur - prev) / prev) * 100;
+  const text = `${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% vs periode sebelumnya`;
+  return { text, cls: p >= 0 ? 'up' : 'down' };
+}
+const salesTiles = computed(() => {
+  const s = data.value?.sales;
+  if (!s) return [];
+  const memberPct = s.transactions ? Math.round((s.memberTransactions / s.transactions) * 100) : 0;
   return [
-    { label: 'Total Member', value: num(t.members), sub: `${num(t.activeMembers)} aktif · +${num(t.newMembers30)} (30 hari)`, icon: 'User', to: '/members' },
-    { label: 'Poin Beredar', value: num(t.outstandingPoints), sub: `${num(t.pointsIssued30)} poin diterbitkan (30 hari)`, icon: 'Coin', to: '/transactions' },
-    { label: 'Penjualan 30 Hari', value: rupiah(t.sales30), sub: `${num(t.receipts30)} struk tercatat`, icon: 'Tickets', to: '/receipts' },
-    { label: 'Merchant & Reward', value: `${num(t.merchants)} / ${num(t.rewards)}`, sub: 'merchant aktif / reward aktif', icon: 'Shop', to: '/merchants' },
+    { label: 'Total omset', value: rupiah(s.omset), sub: 'Grand total termasuk pajak & service', delta: delta(s.omset, s.previous.omset) },
+    { label: 'Nilai sebelum pajak', value: rupiah(s.net), sub: 'Subtotal − diskon (dasar poin & tier)' },
+    { label: 'Jumlah transaksi', value: num(s.transactions), sub: `${memberPct}% oleh member · omset member ${rupiahCompact(s.memberOmset)}`, delta: delta(s.transactions, s.previous.transactions) },
+    { label: 'Rata-rata per transaksi', value: rupiah(s.avgTicket), sub: `${num(data.value.newMembers)} member baru di periode ini` },
+  ];
+});
+const loyaltyTiles = computed(() => {
+  const v = data.value?.vouchers;
+  const p = data.value?.points;
+  if (!v) return [];
+  return [
+    { label: 'Voucher diterbitkan', value: num(v.issued), sub: `${num(v.activeNow)} voucher aktif saat ini`, to: '/vouchers' },
+    { label: 'Voucher dipakai', value: num(v.used), sub: `Tingkat pemakaian ${v.usageRate.toLocaleString('id-ID')}% · ${num(v.expired)} kedaluwarsa`, to: '/vouchers' },
+    { label: 'Poin diterbitkan', value: num(p.earned), sub: `${num(p.redeemed)} ditukar · ${num(p.expired)} hangus`, to: '/transactions' },
+    { label: 'Poin beredar', value: num(summary.value?.totals.outstandingPoints), sub: `${num(summary.value?.totals.members)} member · ${num(summary.value?.totals.activeMembers)} aktif`, to: '/members' },
   ];
 });
 
-const voucherStats = computed(() => [
-  { label: 'Aktif', value: data.value?.vouchers?.ACTIVE ?? 0, color: '#1e8e3e' },
-  { label: 'Terpakai', value: data.value?.vouchers?.USED ?? 0, color: '#5a4138' },
-  { label: 'Kedaluwarsa', value: data.value?.vouchers?.EXPIRED ?? 0, color: '#ba1a1a' },
-]);
-
-const maxTier = computed(() => Math.max(1, ...(data.value?.tiers ?? []).map((t) => t.members)));
+const maxOutlet = computed(() => Math.max(1, ...(data.value?.topOutlets ?? []).map((o) => o.omset)));
+const maxTier = computed(() => Math.max(1, ...(summary.value?.tiers ?? []).map((t) => t.members)));
+const periodText = computed(() => {
+  const r = data.value?.range;
+  if (!r) return '';
+  return r.from === r.to ? dayjs(r.from).format('D MMMM YYYY') : `${dayjs(r.from).format('D MMM YYYY')} – ${dayjs(r.to).format('D MMM YYYY')} (${r.days} hari)`;
+});
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div>
     <div class="page-header">
       <div>
         <h1>Dashboard</h1>
-        <p>Ringkasan program loyalti BitePoints</p>
+        <p>Ringkasan penjualan & program loyalti Pancious · {{ periodText }}</p>
+      </div>
+      <div class="filters">
+        <el-date-picker
+          v-model="range"
+          type="daterange"
+          unlink-panels
+          range-separator="s/d"
+          start-placeholder="Dari"
+          end-placeholder="Sampai"
+          value-format="YYYY-MM-DD"
+          format="DD MMM YYYY"
+          :shortcuts="shortcuts"
+          :disabled-date="disabledDate"
+          :clearable="false"
+        />
+        <el-select v-model="grain" style="width: 130px">
+          <el-option label="Otomatis" value="auto" />
+          <el-option label="Harian" value="day" />
+          <el-option label="Mingguan" value="week" />
+          <el-option label="Bulanan" value="month" />
+        </el-select>
       </div>
     </div>
 
-    <template v-if="data">
-      <el-row :gutter="16">
-        <el-col v-for="s in stats" :key="s.label" :xs="24" :sm="12" :lg="6" style="margin-bottom: 16px">
-          <RouterLink :to="s.to" class="stat card">
-            <div class="stat-icon"><el-icon><component :is="s.icon" /></el-icon></div>
-            <span class="muted">{{ s.label }}</span>
-            <strong>{{ s.value }}</strong>
-            <span class="muted">{{ s.sub }}</span>
-          </RouterLink>
-        </el-col>
-      </el-row>
+    <div v-loading="loading">
+      <template v-if="data">
+        <el-row :gutter="16">
+          <el-col v-for="t in salesTiles" :key="t.label" :xs="24" :sm="12" :lg="6" style="margin-bottom: 16px">
+            <div class="card tile">
+              <span class="muted">{{ t.label }}</span>
+              <strong>{{ t.value }}</strong>
+              <span v-if="t.delta" class="delta" :class="t.delta.cls">{{ t.delta.text }}</span>
+              <span class="muted">{{ t.sub }}</span>
+            </div>
+          </el-col>
+        </el-row>
 
-      <el-row :gutter="16">
-        <el-col :xs="24" :lg="16" style="margin-bottom: 16px">
-          <div class="card">
-            <div class="section-title">
-              <h3>Transaksi Poin Terbaru</h3>
-              <RouterLink to="/transactions">Lihat semua</RouterLink>
-            </div>
-            <el-table :data="data.recentTransactions" size="small">
-              <el-table-column label="Waktu" width="150"><template #default="{ row }">{{ datetime(row.createdAt) }}</template></el-table-column>
-              <el-table-column label="Member" prop="member.fullName" min-width="140" />
-              <el-table-column label="Keterangan" prop="title" min-width="200" show-overflow-tooltip />
-              <el-table-column label="Poin" width="90" align="right">
-                <template #default="{ row }">
-                  <span :class="row.points > 0 ? 'pts-plus' : 'pts-minus'">{{ row.points > 0 ? '+' : '' }}{{ num(row.points) }}</span>
-                </template>
-              </el-table-column>
-            </el-table>
+        <div class="card" style="margin-bottom: 16px">
+          <div class="section-title">
+            <h3>Omset {{ grainLabel }}</h3>
+            <RouterLink to="/esb-transactions">Transaksi ESB</RouterLink>
           </div>
-        </el-col>
-        <el-col :xs="24" :lg="8">
-          <div class="card" style="margin-bottom: 16px">
-            <h3>Sebaran Tier</h3>
-            <div v-for="t in data.tiers" :key="t.id" class="tier">
-              <div class="tier-head"><strong>{{ t.name }}</strong><span class="muted">{{ num(t.members) }} member · min {{ num(t.minPoints) }}</span></div>
-              <el-progress :percentage="Math.round((t.members / maxTier) * 100)" :show-text="false" :stroke-width="10" color="#cc4900" />
+          <TimeSeriesChart :labels="axisLabels" :tooltip-labels="tipLabels" :series="salesSeries" :format="rupiah" :axis-format="compact" total-label="Total omset" :height="300" />
+        </div>
+
+        <el-row :gutter="16">
+          <el-col v-for="t in loyaltyTiles" :key="t.label" :xs="24" :sm="12" :lg="6" style="margin-bottom: 16px">
+            <RouterLink :to="t.to" class="card tile link">
+              <span class="muted">{{ t.label }}</span>
+              <strong>{{ t.value }}</strong>
+              <span class="muted">{{ t.sub }}</span>
+            </RouterLink>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :xs="24" :lg="12" style="margin-bottom: 16px">
+            <div class="card">
+              <h3>Voucher {{ grainLabel }}</h3>
+              <TimeSeriesChart type="line" :labels="axisLabels" :tooltip-labels="tipLabels" :series="voucherSeries" :format="num" />
             </div>
-          </div>
-          <div class="card">
-            <h3>Status Voucher</h3>
-            <div class="vouchers">
-              <div v-for="v in voucherStats" :key="v.label">
-                <strong :style="{ color: v.color }">{{ num(v.value) }}</strong>
-                <span class="muted">{{ v.label }}</span>
+          </el-col>
+          <el-col :xs="24" :lg="12" style="margin-bottom: 16px">
+            <div class="card">
+              <h3>Poin {{ grainLabel }}</h3>
+              <TimeSeriesChart type="line" :labels="axisLabels" :tooltip-labels="tipLabels" :series="pointSeries" :format="num" :axis-format="compact" />
+            </div>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16">
+          <el-col :xs="24" :lg="12" style="margin-bottom: 16px">
+            <div class="card fill">
+              <div class="section-title">
+                <h3>Outlet dengan omset tertinggi</h3>
+                <RouterLink to="/merchants">Semua outlet</RouterLink>
               </div>
+              <div v-for="o in data.topOutlets" :key="o.name" class="hbar">
+                <div class="hbar-head"><span>{{ o.name }}</span><b>{{ rupiah(o.omset) }}</b></div>
+                <div class="track"><div class="fillbar" :style="{ width: `${(o.omset / maxOutlet) * 100}%` }" /></div>
+                <span class="muted">{{ num(o.count) }} transaksi</span>
+              </div>
+              <el-empty v-if="!data.topOutlets.length" description="Belum ada transaksi di periode ini" :image-size="60" />
             </div>
+          </el-col>
+          <el-col :xs="24" :lg="12" style="margin-bottom: 16px">
+            <div class="card fill">
+              <div class="section-title">
+                <h3>Voucher terpopuler</h3>
+                <RouterLink to="/vouchers">Voucher member</RouterLink>
+              </div>
+              <el-table :data="data.vouchers.top" size="small">
+                <el-table-column label="Voucher" prop="title" min-width="200" show-overflow-tooltip />
+                <el-table-column label="Diterbitkan" width="110" align="right"><template #default="{ row }">{{ num(row.issued) }}</template></el-table-column>
+                <el-table-column label="Dipakai" width="90" align="right"><template #default="{ row }">{{ num(row.used) }}</template></el-table-column>
+                <template #empty>Belum ada voucher di periode ini</template>
+              </el-table>
+            </div>
+          </el-col>
+        </el-row>
+      </template>
+    </div>
+
+    <el-row v-if="summary" :gutter="16">
+      <el-col :xs="24" :lg="16" style="margin-bottom: 16px">
+        <div class="card">
+          <div class="section-title">
+            <h3>Transaksi poin terbaru</h3>
+            <RouterLink to="/transactions">Lihat semua</RouterLink>
           </div>
-        </el-col>
-      </el-row>
-    </template>
+          <el-table :data="summary.recentTransactions" size="small">
+            <el-table-column label="Waktu" width="150"><template #default="{ row }">{{ datetime(row.createdAt) }}</template></el-table-column>
+            <el-table-column label="Member" prop="member.fullName" min-width="140" />
+            <el-table-column label="Keterangan" prop="title" min-width="200" show-overflow-tooltip />
+            <el-table-column label="Poin" width="90" align="right">
+              <template #default="{ row }">
+                <span :class="row.points > 0 ? 'pts-plus' : 'pts-minus'">{{ row.points > 0 ? '+' : '' }}{{ num(row.points) }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </el-col>
+      <el-col :xs="24" :lg="8" style="margin-bottom: 16px">
+        <div class="card">
+          <h3>Sebaran tier</h3>
+          <div v-for="t in summary.tiers" :key="t.id" class="hbar">
+            <div class="hbar-head"><span>{{ t.name }}</span><b>{{ num(t.members) }} member</b></div>
+            <div class="track"><div class="fillbar" :style="{ width: `${(t.members / maxTier) * 100}%` }" /></div>
+            <span class="muted">min. belanja {{ rupiah(t.minSpend) }} / 365 hari</span>
+          </div>
+        </div>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
 <style scoped lang="scss">
-.stat {
+.page-header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tile {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  text-decoration: none;
-  color: inherit;
-  transition: box-shadow 0.2s;
-  &:hover { box-shadow: 0 10px 24px rgba(163, 57, 0, 0.08); }
-  strong { font-size: 26px; letter-spacing: -0.02em; }
+  height: 100%;
+  box-sizing: border-box;
+  strong { font-size: 24px; letter-spacing: -0.02em; }
+  &.link {
+    text-decoration: none;
+    color: inherit;
+    transition: box-shadow 0.2s;
+    &:hover { box-shadow: 0 10px 24px rgba(163, 57, 0, 0.08); }
+  }
 }
-.stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: var(--el-color-primary-light-8);
-  color: var(--el-color-primary);
-  font-size: 20px;
-  margin-bottom: 6px;
+.delta {
+  font-size: 12px;
+  font-weight: 600;
+  &.up { color: #1e8e3e; }
+  &.down { color: #ba1a1a; }
+  &.flat { color: var(--pc-muted); }
 }
+.fill { height: 100%; box-sizing: border-box; }
 h3 { margin: 0 0 12px; font-size: 16px; }
 .section-title {
   display: flex;
@@ -127,12 +311,24 @@ h3 { margin: 0 0 12px; font-size: 16px; }
   align-items: baseline;
   a { color: var(--el-color-primary); font-size: 13px; text-decoration: none; }
 }
-.tier { margin-bottom: 12px; }
-.tier-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
-.vouchers {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  text-align: center;
-  strong { display: block; font-size: 24px; }
+.hbar { margin-bottom: 12px; }
+.hbar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: #e8f0fb;
+  margin-bottom: 2px;
+}
+.fillbar {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 5px;
+  background: #2a78d6;
 }
 </style>

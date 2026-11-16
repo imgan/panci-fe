@@ -29,11 +29,17 @@ async function search(q = '') {
   }
 }
 
-// Pastikan nilai terpilih tetap punya label walau tidak ada di hasil pencarian
-function ensureSelected() {
+// Pastikan nilai terpilih tetap punya label walau tidak ada di hasil pencarian (mis. filter dari URL)
+async function ensureSelected() {
   const id = props.modelValue == null || props.modelValue === '' ? null : Number(props.modelValue);
-  if (id && !options.value.some((o) => o.id === id)) {
-    options.value.unshift({ id, [props.labelKey]: props.initialLabel ?? `#${id}` });
+  if (!id || options.value.some((o) => o.id === id && !o._placeholder)) return;
+  if (!options.value.some((o) => o.id === id)) options.value.unshift({ id, [props.labelKey]: props.initialLabel ?? `#${id}`, _placeholder: true });
+  if (props.initialLabel) return;
+  try {
+    const item = (await api.get(id)).data;
+    options.value = options.value.map((o) => (o.id === id ? item : o));
+  } catch {
+    // biarkan label sementara bila data tidak bisa diambil
   }
 }
 
@@ -55,6 +61,6 @@ onMounted(() => search());
     style="width: 100%"
     @update:model-value="emit('update:modelValue', $event ?? null)"
   >
-    <el-option v-for="o in options" :key="o.id" :label="label(o)" :value="o.id" />
+    <el-option v-for="o in options" :key="`${o.id}-${label(o)}`" :label="label(o)" :value="o.id" />
   </el-select>
 </template>

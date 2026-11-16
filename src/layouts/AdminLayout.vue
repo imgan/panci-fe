@@ -4,6 +4,7 @@ import { ElMessageBox } from 'element-plus';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import BrandLogo from '@/components/BrandLogo.vue';
 import { menuGroups, resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
 
@@ -14,7 +15,7 @@ const collapsed = ref(false);
 
 const groups = computed(() =>
   menuGroups
-    .map((g) => ({ ...g, items: g.items.filter((k) => auth.hasRole(resources[k].roles)).map((k) => ({ key: k, ...resources[k] })) }))
+    .map((g) => ({ ...g, items: g.items.filter((k) => auth.can(k)).map((k) => ({ key: k, ...resources[k] })) }))
     .filter((g) => g.items.length),
 );
 
@@ -30,12 +31,9 @@ async function logout() {
 <template>
   <el-container class="layout">
     <el-aside :width="collapsed ? '72px' : '248px'" class="aside">
-      <div class="brand">
-        <div class="logo"><el-icon><Food /></el-icon></div>
-        <div v-if="!collapsed">
-          <strong>Pancious CMS</strong>
-          <span>BitePoints · RasaClub</span>
-        </div>
+      <div class="brand" :class="{ collapsed }">
+        <BrandLogo :height="34" :icon-only="collapsed" />
+        <span v-if="!collapsed" class="cms-tag">CMS</span>
       </div>
       <el-scrollbar>
         <el-menu :default-active="activeMenu" :collapse="collapsed" router class="menu">
@@ -64,7 +62,7 @@ async function logout() {
             <el-avatar size="small" class="avatar">{{ auth.admin?.name?.[0] ?? 'A' }}</el-avatar>
             <div class="user-info">
               <strong>{{ auth.admin?.name }}</strong>
-              <span>{{ auth.admin?.role }}</span>
+              <span>{{ auth.admin?.role?.name }}</span>
             </div>
             <el-icon><ArrowDown /></el-icon>
           </div>
@@ -97,22 +95,20 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 18px 16px;
+  min-height: 72px;
+  padding: 16px 20px;
   border-bottom: 1px solid #e7eeff;
   white-space: nowrap;
-  strong { display: block; color: var(--el-color-primary); font-size: 16px; }
-  span { font-size: 11px; color: var(--pc-muted); }
+  &.collapsed { justify-content: center; padding: 16px 0; }
 }
-.logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 20px;
-  background: linear-gradient(135deg, #a33900, #cc4900);
+.cms-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--pc-muted);
+  border: 1px solid #e7eeff;
+  border-radius: 6px;
+  padding: 2px 6px;
 }
 .menu { border-right: none; }
 .header {
