@@ -1,5 +1,3 @@
-version: "3"
-
 services:
   pancious-fe:
     container_name: pancious-fe
@@ -7,4 +5,7 @@ services:
     image: pancious-fe:latest
     ports:
       - "5173:5173"
+    environment:
+      # Tujuan proxy /api dari nginx container
+      BACKEND_URL: https://pancious-be.cranium.id
     restart: unless-stopped

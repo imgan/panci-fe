@@ -11,6 +11,8 @@ pipelines:
               PORT: $PORT
               COMMAND: >
                   cd /apps/pancious/pancious-fe &&
-                  git pull &&
+                  git fetch origin &&
+                  git checkout development &&
+                  git pull --ff-only origin development &&
                   docker build -t pancious-fe . &&
                   docker compose up -d
