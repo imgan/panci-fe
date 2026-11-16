@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { computed, onMounted, ref } from 'vue';
 
 import { docsApi } from '@/api';
+import { API_ORIGIN } from '@/api/http';
 import SwaggerViewer from '@/components/SwaggerViewer.vue';
 
 const tab = ref('esb');
@@ -11,7 +12,8 @@ const loading = ref(false);
 const specs = ref({});
 const contract = ref([]);
 
-const baseUrl = computed(() => `${window.location.origin}/api/esb`);
+// Base URL ESB mengikuti origin backend (VITE_API_URL), bukan origin CMS
+const baseUrl = computed(() => `${API_ORIGIN}/api/esb`);
 const available = computed(() => contract.value.filter((c) => c.available).length);
 const METHOD_COLOR = { GET: 'success', POST: 'primary', PUT: 'warning', DELETE: 'danger' };
 const REQ_COLOR = { Wajib: 'danger', Opsional: 'info' };
