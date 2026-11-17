@@ -15,6 +15,8 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
   <template v-if="col.format">{{ col.format(value, row) }}</template>
   <img v-else-if="col.type === 'image' && value" :src="assetUrl(value)" alt="" class="thumb" loading="lazy" />
   <span v-else-if="col.type === 'image'" class="muted">-</span>
+  <span v-else-if="col.type === 'color' && value" class="color-cell"><i :style="{ background: value }" />{{ value }}</span>
+  <span v-else-if="col.type === 'color'" class="muted">{{ col.empty ?? '-' }}</span>
   <el-tag v-else-if="col.type === 'badge'" :type="col.badge(value, row).color" size="small">{{ col.badge(value, row).label }}</el-tag>
   <div v-else-if="col.type === 'progress'" class="progress-cell">
     <el-progress :percentage="col.progress(row).percent" :stroke-width="8" :show-text="false" color="#2a78d6" />
@@ -48,6 +50,19 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
   object-fit: cover;
   border-radius: 6px;
   display: block;
+}
+.color-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.color-cell i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--el-border-color);
 }
 .progress-cell span {
   color: var(--pc-muted);

@@ -14,6 +14,9 @@ const props = defineProps({
   serverErrors: { type: Array, default: () => [] },
 });
 
+// Pilihan cepat warna latar kartu (palet aplikasi Pancious)
+const COLOR_PRESETS = ['#91A9B9', '#C8A27A', '#E8B4A0', '#A3B18A', '#6D8299', '#2E2E2E', '#F4E1C1', '#D9534F'];
+
 const formRef = ref();
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
@@ -117,6 +120,11 @@ defineExpose({ submit, reset });
             style="width: 100%"
             :placeholder="f.placeholder ?? 'Pilih tanggal'"
           />
+          <div v-else-if="f.type === 'color'" class="color-field">
+            <el-color-picker v-model="model[f.key]" :predefine="COLOR_PRESETS" />
+            <el-input v-model="model[f.key]" placeholder="#91A9B9" clearable maxlength="7" style="width: 140px" />
+            <small v-if="f.hint" class="muted">{{ f.hint }}</small>
+          </div>
           <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
           <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
           <el-input-tag v-else-if="f.type === 'tags'" v-model="model[f.key]" placeholder="Ketik lalu Enter" />
@@ -140,4 +148,6 @@ defineExpose({ submit, reset });
 <style scoped>
 .benefits { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .benefit-row { display: flex; gap: 8px; }
+.color-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
+.color-field .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 </style>

@@ -1,7 +1,7 @@
 // Definisi resource CMS: endpoint, kolom tabel, filter & field form (dipakai CrudView generik)
 import { date as fmtDate, num, rupiah } from '@/utils/format';
 
-const ICONS = ['restaurant', 'coffee', 'tea', 'ramen', 'rice', 'chicken', 'burger', 'dessert', 'grill', 'coupon', 'cash', 'gift', 'qr'].map((v) => ({ label: v, value: v }));
+const ICONS = ['bun', 'tart', 'drink', 'restaurant', 'coffee', 'tea', 'ramen', 'rice', 'chicken', 'burger', 'dessert', 'grill', 'coupon', 'cash', 'gift', 'qr'].map((v) => ({ label: v, value: v }));
 const BOOL_FILTER = [{ label: 'Aktif', value: 'true' }, { label: 'Nonaktif', value: 'false' }];
 
 // ---- Challenge ----
@@ -431,6 +431,7 @@ export const resources = {
     columns: [
       { key: 'imageUrl', label: 'Banner', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 240 },
+      { key: 'backgroundColor', label: 'Warna', width: 110, type: 'color', empty: 'Default' },
       { key: 'sortOrder', label: 'Urutan', width: 90, type: 'number', sortable: true },
       { key: 'startAt', label: 'Mulai', width: 130, type: 'date', empty: 'Langsung', sortable: true },
       { key: 'endAt', label: 'Berakhir', width: 130, type: 'date', empty: 'Tanpa batas', sortable: true },
@@ -452,6 +453,7 @@ export const resources = {
     fields: [
       { key: 'imageUrl', label: 'Banner', type: 'image', folder: 'promotions', hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9' },
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
+      { key: 'backgroundColor', label: 'Warna Latar Kartu', type: 'color', hint: 'Warna kartu promosi di aplikasi; kosong = warna default' },
       { key: 'startAt', label: 'Mulai Tayang', type: 'date', placeholder: 'Kosong = langsung tayang' },
       { key: 'endAt', label: 'Berakhir', type: 'date', placeholder: 'Kosong = tanpa batas' },
       { key: 'sortOrder', label: 'Urutan (kecil tampil di atas)', type: 'number', default: 0, step: 1 },
