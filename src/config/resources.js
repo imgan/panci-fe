@@ -296,7 +296,7 @@ export const resources = {
       { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
       { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true },
       { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini' },
-      { key: 'tag', label: 'Tag', type: 'text', placeholder: 'VIP Gold Pass, Free Menu, ...' },
+      { key: 'tag', label: 'Tag', type: 'tag-list', placeholder: 'Ketik tag lalu tekan Enter' },
       { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'coupon' },
       { key: 'imageUrl', label: 'Gambar Banner', type: 'image', folder: 'vouchers', hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9. Kosong = gambar default sesuai ikon' },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, rows: 4 },

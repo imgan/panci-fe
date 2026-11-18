@@ -40,6 +40,7 @@ function reset() {
     if (f.type === 'date' || f.type === 'birthdate') model[f.key] = toDateInput(raw);
     else if (f.type === 'password') model[f.key] = '';
     else if (f.type === 'permissions') model[f.key] = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
+    else if (f.type === 'tag-list') model[f.key] = Array.isArray(raw) ? [...raw] : typeof raw === 'string' && raw ? raw.split(',').map((tag) => tag.trim()).filter(Boolean) : [];
     else if (f.type === 'benefits' || f.type === 'tags') model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
     else model[f.key] = raw ?? (f.type === 'switch' ? false : null);
   }
@@ -73,6 +74,7 @@ async function submit() {
     if (f.type === 'password' && !v) continue;
     if (v === '' || v === undefined) v = null;
     if (f.type === 'benefits') v = (v ?? []).filter((b) => b.title);
+    if (f.type === 'tag-list') v = (v ?? []).map((tag) => tag.trim()).filter(Boolean).join(', ') || null;
     payload[f.key] = v;
   }
   return payload;
@@ -149,7 +151,7 @@ defineExpose({ submit, reset });
           </div>
           <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
           <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
-          <el-input-tag v-else-if="f.type === 'tags'" v-model="model[f.key]" placeholder="Ketik lalu Enter" autocomplete="off" />
+          <el-input-tag v-else-if="f.type === 'tags' || f.type === 'tag-list'" v-model="model[f.key]" :placeholder="f.placeholder ?? 'Ketik lalu Enter'" autocomplete="off" />
           <div v-else-if="f.type === 'benefits'" class="benefits">
             <div v-for="(b, i) in model[f.key]" :key="i" class="benefit-row">
               <el-select v-model="b.iconKey" style="width: 130px">
