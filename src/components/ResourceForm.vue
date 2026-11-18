@@ -18,6 +18,10 @@ const props = defineProps({
 const COLOR_PRESETS = ['#91A9B9', '#C8A27A', '#E8B4A0', '#A3B18A', '#6D8299', '#2E2E2E', '#F4E1C1', '#D9534F'];
 
 const formRef = ref();
+// Password dirender type="text" + disamarkan via CSS: tanpa input type="password",
+// password manager browser tidak menganggap form ini form login sehingga tidak
+// meng-autofill email/password CMS (email autofill sempat masuk jadi tag Preferensi Makanan).
+const shownPassword = reactive({});
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
 // createOnly = hanya saat tambah, editOnly = hanya saat edit
@@ -30,9 +34,10 @@ const relationLabel = (f) => (props.record ? getPath(props.record, `${f.key.repl
 
 function reset() {
   for (const k of Object.keys(model)) delete model[k];
+  for (const k of Object.keys(shownPassword)) delete shownPassword[k];
   for (const f of props.fields) {
     const raw = props.record ? props.record[f.key] : typeof f.default === 'function' ? f.default() : f.default;
-    if (f.type === 'date') model[f.key] = toDateInput(raw);
+    if (f.type === 'date' || f.type === 'birthdate') model[f.key] = toDateInput(raw);
     else if (f.type === 'password') model[f.key] = '';
     else if (f.type === 'permissions') model[f.key] = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
     else if (f.type === 'benefits' || f.type === 'tags') model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
@@ -73,18 +78,34 @@ async function submit() {
   return payload;
 }
 
+// Tanggal lahir tidak boleh di masa depan
+const isFuture = (d) => d > new Date();
+
 const addBenefit = (key) => model[key].push({ iconKey: 'star', title: '', subtitle: '' });
 
 defineExpose({ submit, reset });
 </script>
 
 <template>
-  <el-form ref="formRef" :model="model" :rules="rules" label-position="top" class="form">
+  <!-- autocomplete off: cegah password manager browser mengisi email/password login CMS ke form ini -->
+  <el-form ref="formRef" :model="model" :rules="rules" label-position="top" class="form" autocomplete="off">
     <el-row :gutter="16">
       <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image'].includes(f.type) ? 24 : 12" :xs="24">
         <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)">
-          <el-input v-if="f.type === 'text'" v-model="model[f.key]" :placeholder="f.placeholder" clearable />
-          <el-input v-else-if="f.type === 'password'" v-model="model[f.key]" type="password" show-password :placeholder="f.placeholder" />
+          <el-input v-if="f.type === 'text'" v-model="model[f.key]" :placeholder="f.placeholder" clearable autocomplete="off" />
+          <el-input
+            v-else-if="f.type === 'password'"
+            v-model="model[f.key]"
+            :class="{ masked: !shownPassword[f.key] }"
+            autocomplete="off"
+            :placeholder="f.placeholder"
+          >
+            <template #suffix>
+              <el-icon class="pw-toggle" @click="shownPassword[f.key] = !shownPassword[f.key]">
+                <component :is="shownPassword[f.key] ? 'Hide' : 'View'" />
+              </el-icon>
+            </template>
+          </el-input>
           <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :autosize="{ minRows: f.rows ?? 3, maxRows: 12 }" :placeholder="f.placeholder" />
           <CurrencyInput v-else-if="f.type === 'currency' || (f.type === 'number' && f.currencyIf?.(model))" v-model="model[f.key]" :placeholder="f.placeholder ?? '0'" />
           <el-input-number
@@ -112,9 +133,10 @@ defineExpose({ submit, reset });
             :initial-label="relationLabel(f)"
           />
           <el-date-picker
-            v-else-if="f.type === 'date'"
+            v-else-if="f.type === 'date' || f.type === 'birthdate'"
             v-model="model[f.key]"
             type="date"
+            :disabled-date="f.type === 'birthdate' ? isFuture : undefined"
             value-format="YYYY-MM-DD"
             format="DD MMM YYYY"
             style="width: 100%"
@@ -127,7 +149,7 @@ defineExpose({ submit, reset });
           </div>
           <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
           <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
-          <el-input-tag v-else-if="f.type === 'tags'" v-model="model[f.key]" placeholder="Ketik lalu Enter" />
+          <el-input-tag v-else-if="f.type === 'tags'" v-model="model[f.key]" placeholder="Ketik lalu Enter" autocomplete="off" />
           <div v-else-if="f.type === 'benefits'" class="benefits">
             <div v-for="(b, i) in model[f.key]" :key="i" class="benefit-row">
               <el-select v-model="b.iconKey" style="width: 130px">
@@ -148,6 +170,8 @@ defineExpose({ submit, reset });
 <style scoped>
 .benefits { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .benefit-row { display: flex; gap: 8px; }
+.masked :deep(input) { -webkit-text-security: disc; text-security: disc; }
+.pw-toggle { cursor: pointer; }
 .color-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
 .color-field .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 </style>

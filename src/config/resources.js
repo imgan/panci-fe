@@ -136,7 +136,7 @@ export const resources = {
       { key: 'nickname', label: 'Nama Panggilan', type: 'text' },
       { key: 'phone', label: 'No. WhatsApp', type: 'text', required: true, placeholder: '+62 812-3456-7890' },
       { key: 'email', label: 'Email', type: 'text' },
-      { key: 'birthDate', label: 'Tanggal Lahir', type: 'date' },
+      { key: 'birthDate', label: 'Tanggal Lahir', type: 'birthdate' },
       { key: 'gender', label: 'Jenis Kelamin', type: 'select', options: GENDERS },
       { key: 'foodPreferences', label: 'Preferensi Makanan', type: 'tags', full: true },
       { key: 'password', label: 'Password Aplikasi', type: 'password', placeholder: 'Opsional, min. 8 karakter (kosongkan jika tidak diubah)' },
