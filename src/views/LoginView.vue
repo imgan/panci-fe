@@ -14,8 +14,11 @@ const loading = ref(false);
 const error = ref('');
 const form = reactive({ email: '', password: '' });
 const rules = {
-  email: [{ required: true, type: 'email', message: 'Email tidak valid', trigger: 'blur' }],
-  password: [{ required: true, message: 'Password wajib diisi', trigger: 'blur' }],
+  email: [
+    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
+    { type: 'email', message: 'Email tidak valid', trigger: 'blur' },
+  ],
+  password: [{ required: true, message: 'Wajib Diisi', trigger: 'blur' }],
 };
 
 async function submit() {

@@ -23,6 +23,12 @@ const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const res = computed(() => resources[props.resourceKey]);
+
+// Lebar minimum kolom agar label header (+ ikon sort) muat satu baris.
+// Estimasi ~8px/karakter (header 14px bold) + padding sel 24px + ikon sort 24px.
+const headerWidth = (c) => String(c.label).length * 8 + 24 + (c.sortable ? 24 : 0);
+const colWidth = (c) => (c.width ? Math.max(c.width, headerWidth(c)) : undefined);
+const colMinWidth = (c) => (c.width ? undefined : Math.max(c.minWidth ?? 0, headerWidth(c)));
 // Tombol aksi mengikuti permission role untuk resource ini
 const allowed = (action) => !res.value.readOnly && auth.can(props.resourceKey, action);
 const canCreate = computed(() => allowed('create'));
@@ -48,7 +54,9 @@ const onSearch = () => {
 };
 const onFilter = () => ((query.page = 1), fetch());
 const onSort = ({ prop, order }) => {
-  query.sort = order ? prop : undefined;
+  // sortKey: nama field sort untuk BE bila berbeda dari key kolom (mis. tier.name -> tier)
+  const col = res.value.columns.find((c) => c.key === prop);
+  query.sort = order ? (col?.sortKey ?? prop) : undefined;
   query.order = order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : undefined;
   fetch();
 };
@@ -173,8 +181,8 @@ async function recalculate(row) {
           :key="c.key"
           :prop="c.key"
           :label="c.label"
-          :width="c.width"
-          :min-width="c.minWidth"
+          :width="colWidth(c)"
+          :min-width="colMinWidth(c)"
           :sortable="c.sortable ? 'custom' : false"
           show-overflow-tooltip
         >

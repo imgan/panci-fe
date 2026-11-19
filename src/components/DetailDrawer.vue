@@ -61,7 +61,7 @@ const LABELS = {
   area: 'Area',
   rating: 'Rating',
   openHours: 'Jam Buka',
-  phone: 'Telepon',
+  phone: 'No. Telepon',
   latitude: 'Latitude',
   longitude: 'Longitude',
   originalCost: 'Harga Coret (Poin)',

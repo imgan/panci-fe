@@ -52,7 +52,7 @@ const counts = computed(() => member.value?._count ?? {});
           <div class="card">
             <el-descriptions :column="1" size="small">
               <el-descriptions-item label="Panggilan">{{ member.nickname ?? '-' }}</el-descriptions-item>
-              <el-descriptions-item label="No. HP">{{ member.phone }}</el-descriptions-item>
+              <el-descriptions-item label="No. Telepon">{{ member.phone }}</el-descriptions-item>
               <el-descriptions-item label="Email">{{ member.email ?? '-' }}</el-descriptions-item>
               <el-descriptions-item label="Tgl Lahir">{{ date(member.birthDate) }}</el-descriptions-item>
               <el-descriptions-item label="Gender">{{ GENDER[member.gender] ?? '-' }}</el-descriptions-item>

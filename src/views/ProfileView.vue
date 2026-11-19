@@ -12,9 +12,15 @@ const formRef = ref();
 const saving = ref(false);
 const form = reactive({ currentPassword: '', newPassword: '', confirm: '' });
 const rules = {
-  currentPassword: [{ required: true, message: 'Wajib diisi', trigger: 'blur' }],
-  newPassword: [{ required: true, min: 8, message: 'Minimal 8 karakter', trigger: 'blur' }],
-  confirm: [{ validator: (_r, v, cb) => (v === form.newPassword ? cb() : cb(new Error('Konfirmasi tidak sama'))), trigger: 'blur' }],
+  currentPassword: [{ required: true, message: 'Wajib Diisi', trigger: 'blur' }],
+  newPassword: [
+    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
+    { min: 8, message: 'Minimal 8 karakter', trigger: 'blur' },
+  ],
+  confirm: [
+    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
+    { validator: (_r, v, cb) => (v === form.newPassword ? cb() : cb(new Error('Konfirmasi tidak sama'))), trigger: 'blur' },
+  ],
 };
 
 async function submit() {
@@ -48,9 +54,9 @@ async function submit() {
         <div class="card">
           <h3 style="margin-top: 0">Ganti Password</h3>
           <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-            <el-form-item label="Password Lama" prop="currentPassword"><el-input v-model="form.currentPassword" type="password" show-password /></el-form-item>
-            <el-form-item label="Password Baru" prop="newPassword"><el-input v-model="form.newPassword" type="password" show-password /></el-form-item>
-            <el-form-item label="Konfirmasi Password Baru" prop="confirm"><el-input v-model="form.confirm" type="password" show-password /></el-form-item>
+            <el-form-item label="Password Lama" prop="currentPassword"><el-input v-model="form.currentPassword" type="password" show-password placeholder="Masukkan password lama" /></el-form-item>
+            <el-form-item label="Password Baru" prop="newPassword"><el-input v-model="form.newPassword" type="password" show-password placeholder="Min. 8 karakter" /></el-form-item>
+            <el-form-item label="Konfirmasi Password Baru" prop="confirm"><el-input v-model="form.confirm" type="password" show-password placeholder="Ulangi password baru" /></el-form-item>
             <el-button type="primary" :loading="saving" @click="submit">Simpan Password</el-button>
           </el-form>
         </div>

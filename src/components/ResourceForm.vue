@@ -2,7 +2,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 
-import { getPath, toDateInput } from '@/utils/format';
+import { getPath, isLocalPhone, toDateInput, toLocalPhone } from '@/utils/format';
 import CurrencyInput from './CurrencyInput.vue';
 import ImageUpload from './ImageUpload.vue';
 import PermissionMatrix from './PermissionMatrix.vue';
@@ -38,6 +38,7 @@ function reset() {
   for (const f of props.fields) {
     const raw = props.record ? props.record[f.key] : typeof f.default === 'function' ? f.default() : f.default;
     if (f.type === 'date' || f.type === 'birthdate') model[f.key] = toDateInput(raw);
+    else if (f.type === 'phone') model[f.key] = toLocalPhone(raw);
     else if (f.type === 'password') model[f.key] = '';
     else if (f.type === 'permissions') model[f.key] = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
     else if (f.type === 'tag-list') model[f.key] = Array.isArray(raw) ? [...raw] : typeof raw === 'string' && raw ? raw.split(',').map((tag) => tag.trim()).filter(Boolean) : [];
@@ -51,11 +52,29 @@ watch(() => props.record, reset, { immediate: true });
 // Label boleh berupa fungsi dari isi form (mis. label target berubah sesuai jenis target)
 const fieldLabel = (f) => (typeof f.label === 'function' ? f.label(model) : f.label);
 
+// Placeholder default bila field tidak mendefinisikan sendiri: "Masukkan <label>" / "Pilih <label>".
+// Keterangan dalam kurung di label dibuang (mis. "Stok (0 = tidak terbatas)" -> "Stok").
+const PICK_TYPES = ['select', 'relation'];
+function ph(f) {
+  if (f.placeholder) return f.placeholder;
+  if (f.type === 'date' || f.type === 'birthdate') return 'Pilih tanggal';
+  if (f.type === 'tags' || f.type === 'tag-list') return 'Ketik lalu tekan Enter';
+  if (f.type === 'currency') return '0';
+  if (f.type === 'phone') return '08xxxxxxxxxx';
+  const label = String(fieldLabel(f)).replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  return `${PICK_TYPES.includes(f.type) ? 'Pilih' : 'Masukkan'} ${label}`;
+}
+
 const rules = computed(() =>
   Object.fromEntries(
     visibleFields.value
-      .filter((f) => f.required || (f.requiredOnCreate && !isEdit.value))
-      .map((f) => [f.key, [{ required: true, message: `${fieldLabel(f)} wajib diisi`, trigger: ['blur', 'change'] }]]),
+      .map((f) => {
+        const list = [];
+        if (f.required || (f.requiredOnCreate && !isEdit.value)) list.push({ required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] });
+        if (f.type === 'phone') list.push({ validator: (_r, v, cb) => (!v || isLocalPhone(v) ? cb() : cb(new Error('Format 08xxxxxxxxx (10–13 digit)'))), trigger: 'blur' });
+        return [f.key, list];
+      })
+      .filter(([, list]) => list.length),
   ),
 );
 
@@ -73,6 +92,8 @@ async function submit() {
     let v = model[f.key];
     if (f.type === 'password' && !v) continue;
     if (v === '' || v === undefined) v = null;
+    // emptyValue: nilai yang dikirim bila field dibiarkan kosong (mis. rating kosong -> 0)
+    if (v === null && f.emptyValue !== undefined) v = f.emptyValue;
     if (f.type === 'benefits') v = (v ?? []).filter((b) => b.title);
     if (f.type === 'tag-list') v = (v ?? []).map((tag) => tag.trim()).filter(Boolean).join(', ') || null;
     payload[f.key] = v;
@@ -94,13 +115,32 @@ defineExpose({ submit, reset });
     <el-row :gutter="16">
       <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image'].includes(f.type) ? 24 : 12" :xs="24">
         <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)">
-          <el-input v-if="f.type === 'text'" v-model="model[f.key]" :placeholder="f.placeholder" clearable autocomplete="off" />
+          <!-- tooltip: keterangan panjang ditaruh di ikon info, bukan placeholder (biar tidak terpotong) -->
+          <template v-if="f.tooltip" #label>
+            <span class="label-tip">
+              {{ fieldLabel(f) }}
+              <el-tooltip :content="f.tooltip" placement="top">
+                <el-icon class="tip-icon"><InfoFilled /></el-icon>
+              </el-tooltip>
+            </span>
+          </template>
+          <!-- No. telepon: tempel "+62 812-..." pun otomatis jadi 0812... (maks. 13 digit) -->
+          <el-input
+            v-if="f.type === 'phone'"
+            :model-value="model[f.key]"
+            inputmode="numeric"
+            clearable
+            autocomplete="off"
+            :placeholder="ph(f)"
+            @update:model-value="(v) => (model[f.key] = toLocalPhone(v)?.slice(0, 13))"
+          />
+          <el-input v-else-if="f.type === 'text'" v-model="model[f.key]" :placeholder="ph(f)" clearable autocomplete="off" />
           <el-input
             v-else-if="f.type === 'password'"
             v-model="model[f.key]"
             :class="{ masked: !shownPassword[f.key] }"
             autocomplete="off"
-            :placeholder="f.placeholder"
+            :placeholder="ph(f)"
           >
             <template #suffix>
               <el-icon class="pw-toggle" @click="shownPassword[f.key] = !shownPassword[f.key]">
@@ -108,8 +148,8 @@ defineExpose({ submit, reset });
               </el-icon>
             </template>
           </el-input>
-          <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :autosize="{ minRows: f.rows ?? 3, maxRows: 12 }" :placeholder="f.placeholder" />
-          <CurrencyInput v-else-if="f.type === 'currency' || (f.type === 'number' && f.currencyIf?.(model))" v-model="model[f.key]" :placeholder="f.placeholder ?? '0'" />
+          <el-input v-else-if="f.type === 'textarea'" v-model="model[f.key]" type="textarea" :autosize="{ minRows: f.rows ?? 3, maxRows: 12 }" :placeholder="ph(f)" />
+          <CurrencyInput v-else-if="f.type === 'currency' || (f.type === 'number' && f.currencyIf?.(model))" v-model="model[f.key]" :placeholder="ph(f)" />
           <el-input-number
             v-else-if="f.type === 'number'"
             v-model="model[f.key]"
@@ -119,10 +159,10 @@ defineExpose({ submit, reset });
             :precision="f.precision"
             controls-position="right"
             style="width: 100%"
-            :placeholder="f.placeholder"
+            :placeholder="ph(f)"
           />
           <el-switch v-else-if="f.type === 'switch'" v-model="model[f.key]" />
-          <el-select v-else-if="f.type === 'select'" v-model="model[f.key]" clearable :placeholder="f.placeholder ?? 'Pilih...'" style="width: 100%">
+          <el-select v-else-if="f.type === 'select'" v-model="model[f.key]" clearable :placeholder="ph(f)" style="width: 100%">
             <el-option v-for="o in f.options" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
           <RelationSelect
@@ -131,7 +171,7 @@ defineExpose({ submit, reset });
             :endpoint="f.endpoint"
             :label-key="f.labelKey"
             :sub-key="f.subKey"
-            :placeholder="f.placeholder"
+            :placeholder="ph(f)"
             :initial-label="relationLabel(f)"
           />
           <el-date-picker
@@ -139,10 +179,11 @@ defineExpose({ submit, reset });
             v-model="model[f.key]"
             type="date"
             :disabled-date="f.type === 'birthdate' ? isFuture : undefined"
+            :editable="f.type !== 'birthdate'"
             value-format="YYYY-MM-DD"
             format="DD MMM YYYY"
             style="width: 100%"
-            :placeholder="f.placeholder ?? 'Pilih tanggal'"
+            :placeholder="ph(f)"
           />
           <div v-else-if="f.type === 'color'" class="color-field">
             <el-color-picker v-model="model[f.key]" :predefine="COLOR_PRESETS" />
@@ -151,7 +192,7 @@ defineExpose({ submit, reset });
           </div>
           <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
           <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
-          <el-input-tag v-else-if="f.type === 'tags' || f.type === 'tag-list'" v-model="model[f.key]" :placeholder="f.placeholder ?? 'Ketik lalu Enter'" autocomplete="off" />
+          <el-input-tag v-else-if="f.type === 'tags' || f.type === 'tag-list'" v-model="model[f.key]" :placeholder="ph(f)" autocomplete="off" />
           <div v-else-if="f.type === 'benefits'" class="benefits">
             <div v-for="(b, i) in model[f.key]" :key="i" class="benefit-row">
               <el-select v-model="b.iconKey" style="width: 130px">
@@ -174,6 +215,8 @@ defineExpose({ submit, reset });
 .benefit-row { display: flex; gap: 8px; }
 .masked :deep(input) { -webkit-text-security: disc; text-security: disc; }
 .pw-toggle { cursor: pointer; }
+.label-tip { display: inline-flex; align-items: center; gap: 4px; }
+.tip-icon { color: var(--el-text-color-secondary); cursor: help; }
 .color-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
 .color-field .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 </style>
