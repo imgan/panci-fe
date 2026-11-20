@@ -1,7 +1,7 @@
 <!-- Upload gambar ke storage BE (S3 / lokal): pratinjau, ganti, hapus; v-model berisi URL gambar (https://... S3, atau /api/uploads/... lokal) -->
 <script setup>
-import { ElMessage } from 'element-plus';
-import { ref } from 'vue';
+import { ElMessage, useFormItem } from 'element-plus';
+import { computed, ref, watch } from 'vue';
 
 import { uploadApi } from '@/api';
 import { assetUrl } from '@/api/http';
@@ -14,6 +14,11 @@ const model = defineModel({ type: String, default: null });
 const input = ref();
 const uploading = ref(false);
 const broken = ref(false);
+
+// Re-validasi field form (mis. 'Wajib Diisi') setiap gambar diupload / dihapus
+const { formItem } = useFormItem();
+watch(model, () => formItem?.validate('change').catch(() => {}));
+const invalid = computed(() => formItem?.validateState === 'error');
 
 const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX = 2 * 1024 * 1024;
@@ -46,7 +51,7 @@ async function copyLink() {
 </script>
 
 <template>
-  <div class="image-upload">
+  <div class="image-upload" :class="{ invalid }">
     <div v-if="model" class="preview">
       <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @error="broken = true" />
       <div v-else class="broken"><el-icon><Picture /></el-icon><span>Gambar tidak bisa dimuat</span></div>
@@ -56,6 +61,9 @@ async function copyLink() {
       <span>Klik untuk upload gambar</span>
       <small>{{ hint }}</small>
     </div>
+
+    <!-- Pesan validasi tampil di antara kotak gambar & tombol upload (pesan bawaan form-item disembunyikan) -->
+    <div v-if="invalid" class="error">{{ formItem.validateMessage }}</div>
 
     <div class="actions">
       <el-button size="small" :icon="'Upload'" :loading="uploading" @click="input.click()">{{ model ? 'Ganti Gambar' : 'Upload Gambar' }}</el-button>
@@ -121,5 +129,17 @@ async function copyLink() {
 }
 .link {
   max-width: 420px;
+}
+.error {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  line-height: 1;
+}
+/* Wajib diisi tapi kosong: kotak upload merah */
+.invalid .empty,
+.invalid .empty:hover {
+  border-color: var(--el-color-danger);
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
 }
 </style>

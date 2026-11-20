@@ -56,3 +56,15 @@ html, body, #app {
 .pts-plus { color: #1e8e3e; font-weight: 700; }
 .pts-minus { color: #ba1a1a; font-weight: 700; }
 .muted { color: var(--pc-muted); font-size: 12px; }
+
+/* Pesan validasi form (mis. 'Wajib Diisi'): beri jarak atas/bawah agar tidak menempel ke label berikutnya */
+.el-form-item__error {
+  position: static;
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+/* Field gambar: pesan validasi dirender di dalam ImageUpload (di atas tombol upload) */
+.el-form-item.image-field .el-form-item__error {
+  display: none;
+}

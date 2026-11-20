@@ -114,7 +114,7 @@ defineExpose({ submit, reset });
   <el-form ref="formRef" :model="model" :rules="rules" label-position="top" class="form" autocomplete="off">
     <el-row :gutter="16">
       <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image'].includes(f.type) ? 24 : 12" :xs="24">
-        <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)">
+        <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)" :class="{ 'image-field': f.type === 'image' }">
           <!-- tooltip: keterangan panjang ditaruh di ikon info, bukan placeholder (biar tidak terpotong) -->
           <template v-if="f.tooltip" #label>
             <span class="label-tip">
