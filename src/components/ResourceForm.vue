@@ -1,6 +1,6 @@
 <!-- Form dinamis create/edit berdasarkan definisi field resource -->
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch, watchEffect } from 'vue';
 
 import { getPath, isLocalPhone, toDateInput, toLocalPhone } from '@/utils/format';
 import CurrencyInput from './CurrencyInput.vue';
@@ -42,12 +42,23 @@ function reset() {
     else if (f.type === 'password') model[f.key] = '';
     else if (f.type === 'permissions') model[f.key] = raw && typeof raw === 'object' ? JSON.parse(JSON.stringify(raw)) : {};
     else if (f.type === 'tag-list') model[f.key] = Array.isArray(raw) ? [...raw] : typeof raw === 'string' && raw ? raw.split(',').map((tag) => tag.trim()).filter(Boolean) : [];
-    else if (f.type === 'benefits' || f.type === 'tags') model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
+    else if (f.type === 'benefits' || f.type === 'tags' || f.type === 'images' || f.multiple) model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
     else model[f.key] = raw ?? (f.type === 'switch' ? false : null);
   }
   formRef.value?.clearValidate();
 }
 watch(() => props.record, reset, { immediate: true });
+
+// Opsi select boleh berupa fungsi dari isi form (mis. jenis target sesuai Main / Side challenge);
+// nilai yang tidak lagi ada di opsi diganti opsi pertama
+const fieldOptions = (f) => (typeof f.options === 'function' ? f.options(model) : f.options);
+watchEffect(() => {
+  for (const f of visibleFields.value) {
+    if (f.type !== 'select' || typeof f.options !== 'function' || f.multiple) continue;
+    const opts = fieldOptions(f);
+    if (model[f.key] != null && opts.length && !opts.some((o) => o.value === model[f.key])) model[f.key] = opts[0].value;
+  }
+});
 
 // Label boleh berupa fungsi dari isi form (mis. label target berubah sesuai jenis target)
 const fieldLabel = (f) => (typeof f.label === 'function' ? f.label(model) : f.label);
@@ -96,6 +107,7 @@ async function submit() {
     if (v === null && f.emptyValue !== undefined) v = f.emptyValue;
     if (f.type === 'benefits') v = (v ?? []).filter((b) => b.title);
     if (f.type === 'tag-list') v = (v ?? []).map((tag) => tag.trim()).filter(Boolean).join(', ') || null;
+    if (f.type === 'images') v = (v ?? []).filter(Boolean);
     payload[f.key] = v;
   }
   return payload;
@@ -113,7 +125,7 @@ defineExpose({ submit, reset });
   <!-- autocomplete off: cegah password manager browser mengisi email/password login CMS ke form ini -->
   <el-form ref="formRef" :model="model" :rules="rules" label-position="top" class="form" autocomplete="off">
     <el-row :gutter="16">
-      <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image'].includes(f.type) ? 24 : 12" :xs="24">
+      <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image', 'images'].includes(f.type) ? 24 : 12" :xs="24">
         <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)" :class="{ 'image-field': f.type === 'image' }">
           <!-- tooltip: keterangan panjang ditaruh di ikon info, bukan placeholder (biar tidak terpotong) -->
           <template v-if="f.tooltip" #label>
@@ -162,8 +174,8 @@ defineExpose({ submit, reset });
             :placeholder="ph(f)"
           />
           <el-switch v-else-if="f.type === 'switch'" v-model="model[f.key]" />
-          <el-select v-else-if="f.type === 'select'" v-model="model[f.key]" clearable :placeholder="ph(f)" style="width: 100%">
-            <el-option v-for="o in f.options" :key="o.value" :label="o.label" :value="o.value" />
+          <el-select v-else-if="f.type === 'select'" v-model="model[f.key]" clearable :multiple="f.multiple" :placeholder="ph(f)" style="width: 100%">
+            <el-option v-for="o in fieldOptions(f)" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
           <RelationSelect
             v-else-if="f.type === 'relation'"
@@ -191,6 +203,13 @@ defineExpose({ submit, reset });
             <small v-if="f.hint" class="muted">{{ f.hint }}</small>
           </div>
           <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
+          <div v-else-if="f.type === 'images'" class="images-field">
+            <div v-for="(_img, i) in model[f.key]" :key="i" class="images-item">
+              <ImageUpload v-model="model[f.key][i]" :folder="f.folder" :hint="`Foto ${i + 1}`" />
+              <el-button :icon="'Delete'" circle text type="danger" @click="model[f.key].splice(i, 1)" />
+            </div>
+            <el-button v-if="model[f.key].length < (f.max ?? 8)" :icon="'Plus'" size="small" @click="model[f.key].push(null)">Tambah Foto</el-button>
+          </div>
           <PermissionMatrix v-else-if="f.type === 'permissions'" v-model="model[f.key]" />
           <el-input-tag v-else-if="f.type === 'tags' || f.type === 'tag-list'" v-model="model[f.key]" :placeholder="ph(f)" autocomplete="off" />
           <div v-else-if="f.type === 'benefits'" class="benefits">
@@ -203,6 +222,10 @@ defineExpose({ submit, reset });
               <el-button :icon="'Delete'" circle text type="danger" @click="model[f.key].splice(i, 1)" />
             </div>
             <el-button :icon="'Plus'" size="small" @click="addBenefit(f.key)">Tambah Benefit</el-button>
+          </div>
+          <!-- Pilihan cepat (mis. Hari Pakai: Weekday / Weekend), di luar rantai v-if input di atas -->
+          <div v-if="f.presets" class="presets">
+            <el-button v-for="p in f.presets" :key="p.label" size="small" link type="primary" @click="model[f.key] = [...p.value]">{{ p.label }}</el-button>
           </div>
         </el-form-item>
       </el-col>
@@ -219,4 +242,7 @@ defineExpose({ submit, reset });
 .tip-icon { color: var(--el-text-color-secondary); cursor: help; }
 .color-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; }
 .color-field .muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.presets { display: flex; gap: 4px; width: 100%; }
+.images-field { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.images-item { display: flex; align-items: flex-start; gap: 8px; }
 </style>

@@ -9,8 +9,25 @@ const CHALLENGE_TYPES = [
   { label: 'Total belanja (Rp)', value: 'SPEND', color: 'primary' },
   { label: 'Jumlah transaksi', value: 'TRANSACTIONS', color: 'success' },
   { label: 'Jumlah outlet berbeda', value: 'OUTLETS', color: 'warning' },
+  { label: 'Jumlah item menu / kategori', value: 'ITEM_QTY', color: 'danger' },
 ];
-const challengeTarget = (type, v) => (type === 'SPEND' ? rupiah(v) : `${num(v)} ${type === 'OUTLETS' ? 'outlet' : 'transaksi'}`);
+// Main = otomatis untuk semua member (bisa berantai); Side = member apply dari aplikasi
+const CHALLENGE_KINDS = [
+  { label: 'Main (otomatis)', value: 'MAIN', color: 'primary' },
+  { label: 'Side (apply di aplikasi)', value: 'SIDE', color: 'warning' },
+];
+const isMain = (m) => m.kind !== 'SIDE';
+const challengeTarget = (type, v) => (type === 'SPEND' ? rupiah(v) : `${num(v)} ${{ OUTLETS: 'outlet', ITEM_QTY: 'item' }[type] ?? 'transaksi'}`);
+// Target lengkap: "Rp 1.000.000 · min. 2x datang" / "3 item · PNC01, kategori Pancake"
+function challengeTargetFull(row) {
+  const extra =
+    row.type === 'ITEM_QTY'
+      ? [...(row.itemCodes ?? []), ...(row.itemCategories ?? []).map((c) => `kategori ${c}`)].join(', ')
+      : row.minVisits
+        ? `min. ${row.minVisits}x datang`
+        : '';
+  return [challengeTarget(row.type, row.target), extra].filter(Boolean).join(' · ');
+}
 const challengePeriod = (row) => `${fmtDate(row.startAt)} – ${fmtDate(row.endAt)}`;
 function challengeStatus(row) {
   const now = Date.now();
@@ -76,6 +93,24 @@ function voucherValue(_v, row) {
   if (row.voucherType === 'DISCOUNT') return `Diskon ${Number(row.discountPercent ?? 0)}%`;
   return row.amount != null ? rp(row.amount) : '-';
 }
+
+// Hari pakai voucher (ISO: 1 = Senin ... 7 = Minggu); kosong = setiap hari
+const DAY_NAMES = { 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu', 7: 'Minggu' };
+const WEEK_DAYS = Object.entries(DAY_NAMES).map(([value, label]) => ({ label, value: Number(value) }));
+function usableDaysLabel(days) {
+  const list = [...new Set(days ?? [])].sort((a, b) => a - b);
+  if (!list.length || list.length === 7) return 'Setiap hari';
+  if (list.join() === '1,2,3,4,5') return 'Weekday';
+  if (list.join() === '6,7') return 'Weekend';
+  return list.map((d) => DAY_NAMES[d]?.slice(0, 3)).join(', ');
+}
+// Periode master voucher: "1 Nov 2026 – 30 Nov 2026" / "s/d 30 Nov 2026" / "-"
+function voucherPeriod(row) {
+  if (row.validFrom && row.validUntil) return `${fmtDate(row.validFrom)} – ${fmtDate(row.validUntil)}`;
+  if (row.validFrom) return `Mulai ${fmtDate(row.validFrom)}`;
+  if (row.validUntil) return `s/d ${fmtDate(row.validUntil)}`;
+  return '-';
+}
 const GENDERS = [{ label: 'Pria', value: 'PRIA' }, { label: 'Wanita', value: 'WANITA' }, { label: 'Lainnya', value: 'LAINNYA' }];
 const AUDIT_ACTIONS = [
   { label: 'Tambah', value: 'CREATE', color: 'success' },
@@ -106,6 +141,7 @@ function auditSummary(changes, row) {
 }
 
 const merchantRel = { type: 'relation', endpoint: 'merchants', labelKey: 'name' };
+const cityRel = { type: 'relation', endpoint: 'cities', labelKey: 'name' };
 const memberRel = { type: 'relation', endpoint: 'members', labelKey: 'fullName', subKey: 'memberCode' };
 
 export const resources = {
@@ -199,18 +235,27 @@ export const resources = {
       { key: 'code', label: 'Kode', width: 90 },
       { key: 'name', label: 'Nama', minWidth: 200 },
       { key: 'category', label: 'Kategori', minWidth: 180 },
+      { key: 'city.name', label: 'Kota', width: 130, empty: '-' },
       { key: 'area', label: 'Area', width: 140 },
       { key: 'rating', label: 'Rating', width: 90, sortable: true },
       { key: 'pointMultiplier', label: 'Multiplier', width: 100, format: (v) => `${v}x` },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
     ],
-    filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
+    filters: [
+      { key: 'cityId', label: 'Kota', ...cityRel },
+      { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
+    ],
     fields: [
       { key: 'code', label: 'Kode', type: 'text', required: true, placeholder: 'Sama dengan kode outlet di POS ESB' },
       { key: 'name', label: 'Nama', type: 'text', required: true },
+      { key: 'displayName', label: 'Nama Tampil di Aplikasi', type: 'text', placeholder: 'Pancious - Central Park Mall', tooltip: 'Nama lengkap di kartu Dine aplikasi; kosong = pakai Nama' },
       { key: 'area', label: 'Area', type: 'text', required: true },
       { key: 'category', label: 'Kategori', type: 'text', required: true },
-      { key: 'imageUrl', label: 'Foto Outlet', type: 'image', folder: 'merchants', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9', tooltip: 'Tampil di halaman Locations' },
+      { key: 'cityId', label: 'Kota', ...cityRel, tooltip: 'Tab kota di halaman Dine aplikasi' },
+      { key: 'floor', label: 'Lantai', type: 'text', placeholder: 'GF / Level 5 / West Mall, Level 3A' },
+      { key: 'unit', label: 'Unit', type: 'text', placeholder: 'Unit 37-38' },
+      { key: 'imageUrl', label: 'Foto Outlet', type: 'image', folder: 'merchants', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, landscape ±370×150', tooltip: 'Foto pertama carousel di halaman Dine' },
+      { key: 'images', label: 'Foto Tambahan (carousel)', type: 'images', folder: 'merchants', max: 8, tooltip: 'Tampil setelah Foto Outlet, urut dari atas; idealnya total 3–5 foto' },
       { key: 'address', label: 'Alamat', type: 'textarea', required: true, full: true },
       { key: 'openHours', label: 'Jam Buka', type: 'text', placeholder: '10:00 - 22:00' },
       { key: 'phone', label: 'Telepon', type: 'text', placeholder: '021-1234567' },
@@ -219,6 +264,27 @@ export const resources = {
       { key: 'rating', label: 'Rating', type: 'number', min: 0, max: 5, step: 0.1, precision: 1, placeholder: '0.0', emptyValue: 0 },
       { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 1, max: 10, placeholder: '1', emptyValue: 1 },
       { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'restaurant' },
+      { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
+    ],
+  },
+
+  cities: {
+    title: 'Kota & Menu',
+    subtitle: 'Urutan tab kota di halaman Dine aplikasi & link menu per kota (tombol Menu)',
+    icon: 'Location',
+    endpoint: 'cities',
+    columns: [
+      { key: 'sortOrder', label: 'Urutan', width: 90, sortable: true },
+      { key: 'name', label: 'Kota', minWidth: 160, sortable: true },
+      { key: 'menuUrl', label: 'Link Menu', minWidth: 260, empty: 'Belum diisi (tidak tampil di daftar menu)' },
+      { key: '_count.merchants', label: 'Outlet', width: 90, type: 'number' },
+      { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
+    ],
+    filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
+    fields: [
+      { key: 'name', label: 'Nama Kota', type: 'text', required: true, placeholder: 'Jakarta' },
+      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
+      { key: 'menuUrl', label: 'Link Menu (https)', type: 'text', full: true, placeholder: 'https://pancious.com/menu/jakarta.pdf', tooltip: 'PDF atau halaman web menu kota ini; kosong = kota tidak tampil di daftar Menu aplikasi' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
@@ -274,6 +340,8 @@ export const resources = {
       { key: 'minSpend', label: 'Min. Belanja', width: 130, type: 'currency' },
       { key: 'merchant.name', label: 'Outlet', minWidth: 150, empty: 'Semua Outlet' },
       { key: 'validDays', label: 'Masa Berlaku', width: 120, format: (v) => `${v} hari` },
+      { key: 'validFrom', label: 'Periode', width: 200, format: (_v, row) => voucherPeriod(row) },
+      { key: 'usableDays', label: 'Hari Pakai', width: 140, format: usableDaysLabel },
       { key: '_count.rewards', label: 'Reward', width: 90, type: 'number' },
       { key: '_count.vouchers', label: 'Terbit', width: 90, type: 'number' },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
@@ -296,7 +364,19 @@ export const resources = {
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
       { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true },
+      { key: 'validFrom', label: 'Mulai Berlaku (opsional)', type: 'date', placeholder: 'Voucher belum bisa dipakai sebelum tanggal ini' },
       { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini' },
+      {
+        key: 'usableDays',
+        label: 'Hari Pakai',
+        type: 'select',
+        multiple: true,
+        options: WEEK_DAYS,
+        default: () => [],
+        placeholder: 'Kosong = setiap hari',
+        presets: [{ label: 'Weekday', value: [1, 2, 3, 4, 5] }, { label: 'Weekend', value: [6, 7] }, { label: 'Setiap hari', value: [] }],
+        tooltip: 'Di luar hari ini voucher tampil abu-abu di aplikasi & ditolak di POS',
+      },
       { key: 'tag', label: 'Tag', type: 'tag-list', placeholder: 'Ketik tag lalu tekan Enter' },
       { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'coupon' },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, rows: 4 },
@@ -320,6 +400,7 @@ export const resources = {
       { key: 'reward.title', label: 'Dari Reward', minWidth: 150, empty: 'Diterbitkan admin' },
       { key: 'merchant.name', label: 'Outlet', minWidth: 140, empty: 'Semua Outlet' },
       { key: 'validUntil', label: 'Berlaku s/d', width: 130, type: 'date', sortable: true },
+      { key: 'usableDays', label: 'Hari Pakai', width: 140, format: usableDaysLabel },
       { key: 'status', label: 'Status', width: 120, type: 'enum', options: VOUCHER_STATUS },
       { key: 'usedAt', label: 'Dipakai Pada', width: 170, type: 'datetime', empty: '-' },
       { key: 'usedMerchant.name', label: 'Dipakai di', minWidth: 140, empty: '-' },
@@ -345,8 +426,10 @@ export const resources = {
     endpoint: 'challenges',
     columns: [
       { key: 'title', label: 'Judul', minWidth: 240 },
-      { key: 'type', label: 'Jenis Target', width: 170, type: 'enum', options: CHALLENGE_TYPES },
-      { key: 'target', label: 'Target', width: 150, format: (v, row) => challengeTarget(row.type, v) },
+      { key: 'kind', label: 'Jenis', width: 190, type: 'enum', options: CHALLENGE_KINDS },
+      { key: 'type', label: 'Jenis Target', width: 200, type: 'enum', options: CHALLENGE_TYPES },
+      { key: 'target', label: 'Target', minWidth: 200, format: (_v, row) => challengeTargetFull(row) },
+      { key: 'prerequisite.title', label: 'Terbuka Setelah', minWidth: 180, empty: '-' },
       { key: 'endAt', label: 'Periode', width: 220, format: (_v, row) => challengePeriod(row) },
       { key: 'rewardPoints', label: 'Hadiah', minWidth: 200, format: (_v, row) => challengeReward(row) },
       { key: 'merchant.name', label: 'Outlet', width: 140, empty: 'Semua Outlet' },
@@ -355,15 +438,18 @@ export const resources = {
       { key: 'isActive', label: 'Status', width: 120, type: 'badge', badge: (_v, row) => challengeStatus(row) },
     ],
     filters: [
+      { key: 'kind', label: 'Jenis', type: 'select', options: CHALLENGE_KINDS },
       { key: 'type', label: 'Jenis Target', type: 'select', options: CHALLENGE_TYPES },
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
     ],
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true, placeholder: 'Pancious Explorer: Spend Rp5M' },
-      { key: 'type', label: 'Jenis Target', type: 'select', options: CHALLENGE_TYPES, required: true, default: 'SPEND' },
+      { key: 'kind', label: 'Jenis Challenge', type: 'select', options: CHALLENGE_KINDS, required: true, default: 'MAIN', tooltip: 'Main otomatis diikuti semua member; Side harus di-apply member dari aplikasi' },
+      // Main: target nilai / jumlah transaksi / outlet; Side: jumlah item menu / kategori
+      { key: 'type', label: 'Jenis Target', type: 'select', options: (m) => CHALLENGE_TYPES.filter((t) => (t.value === 'ITEM_QTY') === !isMain(m)), required: true, default: 'SPEND' },
       {
         key: 'target',
-        label: (m) => (m.type === 'SPEND' ? 'Target belanja sebelum pajak' : m.type === 'OUTLETS' ? 'Target jumlah outlet berbeda' : 'Target jumlah transaksi'),
+        label: (m) => ({ SPEND: 'Target belanja sebelum pajak', OUTLETS: 'Target jumlah outlet berbeda', ITEM_QTY: 'Target jumlah item (qty)' })[m.type] ?? 'Target jumlah transaksi',
         type: 'number',
         // Target SPEND berupa nominal Rupiah
         currencyIf: (m) => m.type === 'SPEND',
@@ -371,6 +457,19 @@ export const resources = {
         step: 1,
         required: true,
       },
+      { key: 'minVisits', label: 'Minimal Kunjungan (opsional)', type: 'number', min: 1, step: 1, placeholder: 'mis. 2 = harus datang 2x', showIf: (m) => isMain(m) && m.type !== 'TRANSACTIONS' },
+      {
+        key: 'prerequisiteId',
+        label: 'Terbuka Setelah Challenge (opsional)',
+        type: 'relation',
+        endpoint: 'challenges',
+        labelKey: 'title',
+        placeholder: 'Kosong = langsung berlaku untuk semua member',
+        tooltip: 'Challenge berantai: terbuka setelah member menyelesaikan Main challenge ini, menghitung transaksi sesudahnya',
+        showIf: isMain,
+      },
+      { key: 'itemCodes', label: 'Menu yang Dihitung', type: 'tags', showIf: (m) => m.type === 'ITEM_QTY', tooltip: 'Kode menu ESB (itemCode) atau nama menu persis, mis. PNC01 / Pancake Original' },
+      { key: 'itemCategories', label: 'Kategori Menu yang Dihitung', type: 'tags', showIf: (m) => m.type === 'ITEM_QTY', tooltip: 'Nama kategori menu di ESB, mis. Pancake. Item dihitung bila menu ATAU kategorinya cocok' },
       { key: 'startAt', label: 'Mulai', type: 'date', required: true },
       { key: 'endAt', label: 'Berakhir (selesaikan sebelum)', type: 'date', required: true },
       { key: 'voucherTemplateId', label: 'Hadiah Voucher', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Pilih master voucher (opsional)' },
@@ -394,6 +493,8 @@ export const resources = {
       { key: 'member.fullName', label: 'Member', minWidth: 160 },
       { key: 'member.memberCode', label: 'Kode', width: 130 },
       { key: 'challenge.title', label: 'Challenge', minWidth: 220 },
+      { key: 'challenge.kind', label: 'Jenis', width: 190, type: 'enum', options: CHALLENGE_KINDS },
+      { key: 'joinedAt', label: 'Ikut / Terbuka', width: 170, type: 'datetime', empty: 'Otomatis', sortable: true },
       {
         key: 'progress',
         label: 'Progres',
@@ -402,7 +503,7 @@ export const resources = {
         sortable: true,
         progress: (row) => ({
           percent: row.challenge?.target ? Math.min(100, Math.floor((row.progress / row.challenge.target) * 100)) : 0,
-          text: `${challengeTarget(row.challenge?.type, row.progress)} / ${challengeTarget(row.challenge?.type, row.challenge?.target)}`,
+          text: `${challengeTarget(row.challenge?.type, row.progress)} / ${challengeTarget(row.challenge?.type, row.challenge?.target)}${row.challenge?.minVisits ? ` · ${row.visits}/${row.challenge.minVisits}x datang` : ''}`,
         }),
       },
       {
@@ -670,7 +771,7 @@ export const resources = {
 // Urutan & grup menu sidebar
 export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
-  { title: 'Katalog', items: ['merchants', 'voucher-templates', 'rewards', 'vouchers'] },
+  { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['admins', 'roles', 'audit-logs'] },
