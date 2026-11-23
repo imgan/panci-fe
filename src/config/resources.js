@@ -25,7 +25,8 @@ function challengeTargetFull(row) {
       : row.minVisits
         ? `min. ${row.minVisits}x datang`
         : '';
-  return [challengeTarget(row.type, row.target), extra].filter(Boolean).join(' · ');
+  const days = row.activeDays?.length ? usableDaysLabel(row.activeDays) : '';
+  return [challengeTarget(row.type, row.target), extra, row.dineInOnly && 'Dine In', days].filter(Boolean).join(' · ');
 }
 const challengePeriod = (row) => `${fmtDate(row.startAt)} – ${fmtDate(row.endAt)}`;
 function challengeStatus(row) {
@@ -89,7 +90,7 @@ const templateRel = { type: 'relation', endpoint: 'voucher-templates', labelKey:
 function voucherValue(_v, row) {
   const rp = (n) => `Rp ${Number(n ?? 0).toLocaleString('id-ID')}`;
   if (row.voucherType === 'ITEM') return `Gratis ${row.itemName ?? '-'}`;
-  if (row.voucherType === 'DISCOUNT') return `Diskon ${Number(row.discountPercent ?? 0)}%`;
+  if (row.voucherType === 'DISCOUNT') return `Diskon ${Number(row.discountPercent ?? 0)}%${row.maxDiscount ? ` s/d ${rp(row.maxDiscount)}` : ''}`;
   return row.amount != null ? rp(row.amount) : '-';
 }
 
@@ -141,6 +142,7 @@ function auditSummary(changes, row) {
 
 const merchantRel = { type: 'relation', endpoint: 'merchants', labelKey: 'name' };
 const cityRel = { type: 'relation', endpoint: 'cities', labelKey: 'name' };
+const brandRel = { type: 'relation', endpoint: 'brands', labelKey: 'name' };
 const memberRel = { type: 'relation', endpoint: 'members', labelKey: 'fullName', subKey: 'memberCode' };
 
 export const resources = {
@@ -188,6 +190,8 @@ export const resources = {
       { key: 'name', label: 'Nama', width: 140 },
       { key: 'title', label: 'Judul', minWidth: 180 },
       { key: 'minSpend', label: 'Min. Belanja 365 Hari', width: 190, type: 'currency', sortable: true },
+      { key: 'pointMultiplier', label: 'Multiplier Poin', width: 130, format: (v) => `${Number(v ?? 1).toLocaleString('id-ID')}x` },
+      { key: 'birthdayVoucherTemplate.title', label: 'Voucher Ulang Tahun', minWidth: 200, empty: '-' },
       { key: '_count.benefits', label: 'Benefit', width: 100, type: 'number' },
       { key: '_count.members', label: 'Member', width: 100, type: 'number' },
     ],
@@ -195,6 +199,8 @@ export const resources = {
       { key: 'name', label: 'Nama', type: 'text', required: true, placeholder: 'Blue / Silver / Gold' },
       { key: 'title', label: 'Judul', type: 'text', required: true },
       { key: 'minSpend', label: 'Minimal Belanja 365 Hari', type: 'currency', required: true, default: 0 },
+      { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 0.1, max: 10, step: 0.5, precision: 2, default: 1, tooltip: 'Pengali poin transaksi member tier ini, mis. 1 / 1.5 / 2 (dikalikan juga dengan multiplier outlet)' },
+      { key: 'birthdayVoucherTemplateId', label: 'Voucher Ulang Tahun', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Kosong = tanpa voucher ulang tahun', tooltip: 'Terbit otomatis sekali per tahun di hari ulang tahun member (00:05 WIB)' },
     ],
   },
 
@@ -233,6 +239,7 @@ export const resources = {
       { key: 'code', label: 'Kode', width: 90 },
       { key: 'name', label: 'Nama', minWidth: 200 },
       { key: 'category', label: 'Kategori', minWidth: 180 },
+      { key: 'brand.name', label: 'Brand', width: 130, empty: '-' },
       { key: 'city.name', label: 'Kota', width: 130, empty: '-' },
       { key: 'area', label: 'Area', width: 140 },
       { key: 'rating', label: 'Rating', width: 90, sortable: true },
@@ -240,6 +247,7 @@ export const resources = {
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
     ],
     filters: [
+      { key: 'brandId', label: 'Brand', ...brandRel },
       { key: 'cityId', label: 'Kota', ...cityRel },
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
     ],
@@ -249,6 +257,7 @@ export const resources = {
       { key: 'displayName', label: 'Nama Tampil di Aplikasi', type: 'text', placeholder: 'Pancious - Central Park Mall', tooltip: 'Nama lengkap di kartu Dine aplikasi; kosong = pakai Nama' },
       { key: 'area', label: 'Area', type: 'text', required: true },
       { key: 'category', label: 'Kategori', type: 'text', required: true },
+      { key: 'brandId', label: 'Brand', ...brandRel, required: true },
       { key: 'cityId', label: 'Kota', ...cityRel, tooltip: 'Tab kota di halaman Dine aplikasi' },
       { key: 'floor', label: 'Lantai', type: 'text', placeholder: 'GF / Level 5 / West Mall, Level 3A' },
       { key: 'unit', label: 'Unit', type: 'text', placeholder: 'Unit 37-38' },
@@ -262,6 +271,28 @@ export const resources = {
       { key: 'rating', label: 'Rating', type: 'number', min: 0, max: 5, step: 0.1, precision: 1, placeholder: '0.0', emptyValue: 0 },
       { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 1, max: 10, placeholder: '1', emptyValue: 1 },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
+    ],
+  },
+
+  brands: {
+    title: 'Brand',
+    subtitle: 'Multi-brand: outlet dikelompokkan per brand (mis. Pancious, House of Brooklyn)',
+    icon: 'CollectionTag',
+    endpoint: 'brands',
+    columns: [
+      { key: 'sortOrder', label: 'Urutan', width: 90, sortable: true },
+      { key: 'code', label: 'Kode', width: 140 },
+      { key: 'name', label: 'Nama', minWidth: 180, sortable: true },
+      { key: '_count.merchants', label: 'Outlet', width: 90, type: 'number' },
+      { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
+    ],
+    filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
+    fields: [
+      { key: 'code', label: 'Kode', type: 'text', required: true, placeholder: 'PANCIOUS', tooltip: 'Huruf / angka unik, dipakai aplikasi untuk filter outlet per brand' },
+      { key: 'name', label: 'Nama Brand', type: 'text', required: true, placeholder: 'Pancious' },
+      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
+      { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
+      { key: 'logoUrl', label: 'Logo', type: 'image', folder: 'merchants', hint: 'PNG / JPG / WEBP, maks. 2 MB' },
     ],
   },
 
@@ -355,6 +386,7 @@ export const resources = {
       { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
       { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
       { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
+      { key: 'maxDiscount', label: 'Maksimal Potongan (opsional)', type: 'currency', showIf: isType('DISCOUNT'), tooltip: 'Mis. 10% s/d Rp100.000; kosong = tanpa batas. Atur juga batas yang sama di promotion code ESB' },
       { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
@@ -465,6 +497,18 @@ export const resources = {
       },
       { key: 'itemCodes', label: 'Menu yang Dihitung', type: 'tags', showIf: (m) => m.type === 'ITEM_QTY', tooltip: 'Kode menu ESB (itemCode) atau nama menu persis, mis. PNC01 / Pancake Original' },
       { key: 'itemCategories', label: 'Kategori Menu yang Dihitung', type: 'tags', showIf: (m) => m.type === 'ITEM_QTY', tooltip: 'Nama kategori menu di ESB, mis. Pancake. Item dihitung bila menu ATAU kategorinya cocok' },
+      {
+        key: 'activeDays',
+        label: 'Hari Transaksi Dihitung',
+        type: 'select',
+        multiple: true,
+        options: WEEK_DAYS,
+        default: () => [],
+        placeholder: 'Kosong = setiap hari',
+        presets: [{ label: 'Weekday', value: [1, 2, 3, 4, 5] }, { label: 'Weekend', value: [6, 7] }, { label: 'Setiap hari', value: [] }],
+        tooltip: 'Hanya transaksi di hari ini (WIB) yang dihitung, mis. Dine In di Weekend',
+      },
+      { key: 'dineInOnly', label: 'Hanya Dine In', type: 'switch', default: false, tooltip: 'Hanya transaksi dengan mode Dine In di POS ESB yang dihitung' },
       { key: 'startAt', label: 'Mulai', type: 'date', required: true },
       { key: 'endAt', label: 'Berakhir (selesaikan sebelum)', type: 'date', required: true },
       { key: 'voucherTemplateId', label: 'Hadiah Voucher', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Pilih master voucher (opsional)' },
@@ -766,7 +810,7 @@ export const resources = {
 // Urutan & grup menu sidebar
 export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
-  { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
+  { title: 'Katalog', items: ['brands', 'merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['admins', 'roles', 'audit-logs'] },
