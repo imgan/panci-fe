@@ -1,7 +1,6 @@
 // Definisi resource CMS: endpoint, kolom tabel, filter & field form (dipakai CrudView generik)
 import { date as fmtDate, num, rupiah } from '@/utils/format';
 
-const ICONS = ['bun', 'tart', 'drink', 'restaurant', 'coffee', 'tea', 'ramen', 'rice', 'chicken', 'burger', 'dessert', 'grill', 'coupon', 'cash', 'gift', 'qr'].map((v) => ({ label: v, value: v }));
 const BOOL_FILTER = [{ label: 'Aktif', value: 'true' }, { label: 'Nonaktif', value: 'false' }];
 
 // ---- Challenge ----
@@ -219,7 +218,6 @@ export const resources = {
       { key: 'tierId', label: 'Tier', type: 'relation', endpoint: 'tiers', labelKey: 'name', required: true },
       { key: 'title', label: 'Judul Benefit', type: 'text', required: true, placeholder: 'Complimentary Mineral Water' },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true },
-      { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'gift' },
       { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
@@ -263,7 +261,6 @@ export const resources = {
       { key: 'longitude', label: 'Longitude', type: 'number', min: -180, max: 180, step: 0.000001, precision: 6, placeholder: 'Mis. 106.816666' },
       { key: 'rating', label: 'Rating', type: 'number', min: 0, max: 5, step: 0.1, precision: 1, placeholder: '0.0', emptyValue: 0 },
       { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 1, max: 10, placeholder: '1', emptyValue: 1 },
-      { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'restaurant' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
@@ -320,7 +317,6 @@ export const resources = {
       { key: 'cost', label: 'Biaya Poin', type: 'number', required: true, min: 0 },
       { key: 'originalCost', label: 'Harga Coret (Poin)', type: 'number', min: 0 },
       { key: 'stock', label: 'Stok (0 = tidak terbatas)', type: 'number', min: 0, default: 0 },
-      { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'gift' },
       { key: 'featured', label: 'Featured', type: 'switch', default: false },
       { key: 'limited', label: 'Promo Terbatas', type: 'switch', default: false },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
@@ -378,7 +374,6 @@ export const resources = {
         tooltip: 'Di luar hari ini voucher tampil abu-abu di aplikasi & ditolak di POS',
       },
       { key: 'tag', label: 'Tag', type: 'tag-list', placeholder: 'Ketik tag lalu tekan Enter' },
-      { key: 'iconKey', label: 'Ikon', type: 'select', options: ICONS, default: 'coupon' },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, rows: 4 },
       { key: 'howToUse', label: 'Cara Pakai', type: 'textarea', full: true, rows: 4, placeholder: 'Kosong = teks cara pakai standar (tunjukkan QR / kode voucher ke kasir)' },
       { key: 'terms', label: 'Syarat & Ketentuan', type: 'textarea', full: true, rows: 4 },
