@@ -2,7 +2,8 @@
 <script setup>
 import { computed, reactive, ref, watch, watchEffect } from 'vue';
 
-import { getPath, isLocalPhone, toDateInput, toLocalPhone } from '@/utils/format';
+import { useFormValidity } from '@/composables/useFormValidity';
+import { getPath, phoneError, toDateInput, toLocalPhone } from '@/utils/format';
 import CurrencyInput from './CurrencyInput.vue';
 import ImageUpload from './ImageUpload.vue';
 import PermissionMatrix from './PermissionMatrix.vue';
@@ -82,12 +83,15 @@ const rules = computed(() =>
       .map((f) => {
         const list = [];
         if (f.required || (f.requiredOnCreate && !isEdit.value)) list.push({ required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] });
-        if (f.type === 'phone') list.push({ validator: (_r, v, cb) => (!v || isLocalPhone(v) ? cb() : cb(new Error('Format 08xxxxxxxxx (10–13 digit)'))), trigger: 'blur' });
+        if (f.type === 'phone') list.push({ validator: (_r, v, cb) => { const err = phoneError(v); return err ? cb(new Error(err)) : cb(); }, trigger: ['blur', 'change'] });
         return [f.key, list];
       })
       .filter(([, list]) => list.length),
   ),
 );
+
+// Tombol Simpan di parent: disabled sampai semua field wajib terisi & lolos validasi
+const { invalid } = useFormValidity(model, rules);
 
 const serverError = (key) => props.serverErrors.find((e) => e.field === key)?.message;
 
@@ -118,7 +122,7 @@ const isFuture = (d) => d > new Date();
 
 const addBenefit = (key) => model[key].push({ iconKey: 'star', title: '', subtitle: '' });
 
-defineExpose({ submit, reset });
+defineExpose({ submit, reset, invalid });
 </script>
 
 <template>
@@ -136,15 +140,15 @@ defineExpose({ submit, reset });
               </el-tooltip>
             </span>
           </template>
-          <!-- No. telepon: tempel "+62 812-..." pun otomatis jadi 0812... (maks. 13 digit) -->
+          <!-- No. telepon: format sama dengan mobile (08xxxxxxxxxx). Input +62 ditolak lewat validasi. -->
           <el-input
             v-if="f.type === 'phone'"
-            :model-value="model[f.key]"
+            v-model.trim="model[f.key]"
             inputmode="numeric"
+            maxlength="13"
             clearable
             autocomplete="off"
             :placeholder="ph(f)"
-            @update:model-value="(v) => (model[f.key] = toLocalPhone(v)?.slice(0, 13))"
           />
           <el-input v-else-if="f.type === 'text'" v-model="model[f.key]" :placeholder="ph(f)" clearable autocomplete="off" />
           <el-input

@@ -593,7 +593,6 @@ export const resources = {
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
       { key: 'imageUrl', label: 'Banner', type: 'image', folder: 'promotions', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9' },
-      { key: 'backgroundColor', label: 'Warna Latar Kartu', type: 'color', hint: 'Warna kartu promosi di aplikasi; kosong = warna default' },
       { key: 'startAt', label: 'Mulai Tayang', type: 'date', placeholder: 'Kosong = langsung tayang' },
       { key: 'endAt', label: 'Berakhir', type: 'date', placeholder: 'Kosong = tanpa batas' },
       { key: 'sortOrder', label: 'Urutan (kecil tampil di atas)', type: 'number', default: 0, step: 1 },

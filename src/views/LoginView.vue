@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BrandLogo from '@/components/BrandLogo.vue';
+import { useFormValidity } from '@/composables/useFormValidity';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -15,11 +16,12 @@ const error = ref('');
 const form = reactive({ email: '', password: '' });
 const rules = {
   email: [
-    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
-    { type: 'email', message: 'Email tidak valid', trigger: 'blur' },
+    { required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] },
+    { type: 'email', message: 'Email tidak valid', trigger: ['blur', 'change'] },
   ],
-  password: [{ required: true, message: 'Wajib Diisi', trigger: 'blur' }],
+  password: [{ required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] }],
 };
+const { invalid } = useFormValidity(form, rules);
 
 async function submit() {
   await formRef.value.validate();
@@ -53,7 +55,7 @@ async function submit() {
         <el-form-item label="Password" prop="password">
           <el-input v-model="form.password" type="password" show-password placeholder="••••••••" :prefix-icon="'Lock'" autocomplete="current-password" />
         </el-form-item>
-        <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">Masuk</el-button>
+        <el-button type="primary" native-type="submit" :loading="loading" :disabled="invalid" style="width: 100%">Masuk</el-button>
       </el-form>
     </div>
   </div>

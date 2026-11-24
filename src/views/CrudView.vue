@@ -241,7 +241,7 @@ async function recalculate(row) {
       <ResourceForm ref="formRef" :fields="res.fields" :record="editing" :server-errors="serverErrors" />
       <template #footer>
         <el-button @click="formOpen = false">Batal</el-button>
-        <el-button type="primary" :loading="saving" @click="submit">Simpan</el-button>
+        <el-button type="primary" :loading="saving" :disabled="formRef?.invalid" @click="submit">Simpan</el-button>
       </template>
     </el-dialog>
 

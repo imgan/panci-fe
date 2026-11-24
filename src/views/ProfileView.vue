@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { reactive, ref } from 'vue';
 
 import { authApi } from '@/api';
+import { useFormValidity } from '@/composables/useFormValidity';
 import { useAuthStore } from '@/stores/auth';
 import { datetime } from '@/utils/format';
 
@@ -11,17 +12,20 @@ const auth = useAuthStore();
 const formRef = ref();
 const saving = ref(false);
 const form = reactive({ currentPassword: '', newPassword: '', confirm: '' });
+// trigger change juga, supaya error hilang (dan tombol aktif lagi) begitu input diperbaiki
+const T = ['blur', 'change'];
 const rules = {
-  currentPassword: [{ required: true, message: 'Wajib Diisi', trigger: 'blur' }],
+  currentPassword: [{ required: true, message: 'Wajib Diisi', trigger: T }],
   newPassword: [
-    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
-    { min: 8, message: 'Minimal 8 karakter', trigger: 'blur' },
+    { required: true, message: 'Wajib Diisi', trigger: T },
+    { min: 8, message: 'Minimal 8 karakter', trigger: T },
   ],
   confirm: [
-    { required: true, message: 'Wajib Diisi', trigger: 'blur' },
-    { validator: (_r, v, cb) => (v === form.newPassword ? cb() : cb(new Error('Konfirmasi tidak sama'))), trigger: 'blur' },
+    { required: true, message: 'Wajib Diisi', trigger: T },
+    { validator: (_r, v, cb) => (v === form.newPassword ? cb() : cb(new Error('Konfirmasi tidak sama'))), trigger: T },
   ],
 };
+const { invalid } = useFormValidity(form, rules);
 
 async function submit() {
   await formRef.value.validate();
@@ -57,7 +61,7 @@ async function submit() {
             <el-form-item label="Password Lama" prop="currentPassword"><el-input v-model="form.currentPassword" type="password" show-password placeholder="Masukkan password lama" /></el-form-item>
             <el-form-item label="Password Baru" prop="newPassword"><el-input v-model="form.newPassword" type="password" show-password placeholder="Min. 8 karakter" /></el-form-item>
             <el-form-item label="Konfirmasi Password Baru" prop="confirm"><el-input v-model="form.confirm" type="password" show-password placeholder="Ulangi password baru" /></el-form-item>
-            <el-button type="primary" :loading="saving" @click="submit">Simpan Password</el-button>
+            <el-button type="primary" :loading="saving" :disabled="invalid" @click="submit">Simpan Password</el-button>
           </el-form>
         </div>
       </el-col>
