@@ -11,6 +11,7 @@ import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
 import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
+import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
 import { useCrud } from '@/composables/useCrud';
@@ -31,10 +32,13 @@ const colWidth = (c) => (c.width ? Math.max(c.width, headerWidth(c)) : undefined
 const colMinWidth = (c) => (c.width ? undefined : Math.max(c.minWidth ?? 0, headerWidth(c)));
 // Tombol aksi mengikuti permission role untuk resource ini
 const allowed = (action) => !res.value.readOnly && auth.can(props.resourceKey, action);
-const canCreate = computed(() => allowed('create'));
+const canCreate = computed(() => !res.value.noCreate && allowed('create'));
 const canUpdate = computed(() => allowed('update'));
 const canReveal = computed(() => props.resourceKey === 'api-keys' && auth.can('api-keys', 'reveal'));
 const canDelete = computed(() => allowed('delete'));
+// Import Excel: resource dengan importable: true & permission create
+const canImport = computed(() => !!res.value.importable && allowed('create'));
+const importOpen = ref(false);
 const { rows, loading, saving, serverErrors, query, meta, fetch, save, remove, getOne } = useCrud(res.value.endpoint);
 
 const formOpen = ref(false);
@@ -149,7 +153,10 @@ async function recalculate(row) {
         <h1>{{ res.title }}</h1>
         <p>{{ res.subtitle }}</p>
       </div>
-      <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
+      <div>
+        <el-button v-if="canImport" :icon="'Upload'" @click="importOpen = true">Import Excel</el-button>
+        <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
+      </div>
     </div>
 
     <div class="card">
@@ -256,5 +263,6 @@ async function recalculate(row) {
     <ApiKeyDialog v-model="newKey" />
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
+    <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" @saved="fetch" />
   </div>
 </template>

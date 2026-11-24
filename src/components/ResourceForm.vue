@@ -33,7 +33,37 @@ const visibleFields = computed(() => editableFields.value.filter((f) => !f.showI
 // Label relasi awal saat edit (mis. merchantId -> merchant.name)
 const relationLabel = (f) => (props.record ? getPath(props.record, `${f.key.replace(/Id$/, '')}.${f.labelKey}`) : null);
 
+// onChange(model, value): field lain ikut diisi saat admin mengubah field ini (mis. masa berlaku ↔ tanggal).
+// Tidak jalan saat form diisi ulang (reset) & tidak berantai (perubahan dari onChange tidak memicu onChange lain).
+let syncing = false;
+for (const f of props.fields) {
+  if (!f.onChange) continue;
+  watch(
+    () => model[f.key],
+    (v, old) => {
+      if (syncing || v === old) return;
+      syncing = true;
+      try {
+        f.onChange(model, v);
+      } finally {
+        syncing = false;
+      }
+    },
+    { flush: 'sync' },
+  );
+}
+
 function reset() {
+  syncing = true;
+  try {
+    fillModel();
+  } finally {
+    syncing = false;
+  }
+  formRef.value?.clearValidate();
+}
+
+function fillModel() {
   for (const k of Object.keys(model)) delete model[k];
   for (const k of Object.keys(shownPassword)) delete shownPassword[k];
   for (const f of props.fields) {
@@ -46,7 +76,6 @@ function reset() {
     else if (f.type === 'benefits' || f.type === 'tags' || f.type === 'images' || f.multiple) model[f.key] = Array.isArray(raw) ? JSON.parse(JSON.stringify(raw)) : [];
     else model[f.key] = raw ?? (f.type === 'switch' ? false : null);
   }
-  formRef.value?.clearValidate();
 }
 watch(() => props.record, reset, { immediate: true });
 
@@ -188,7 +217,9 @@ defineExpose({ submit, reset, invalid });
             :label-key="f.labelKey"
             :sub-key="f.subKey"
             :placeholder="ph(f)"
-            :initial-label="relationLabel(f)"
+            :initial-label="f.multiple ? null : relationLabel(f)"
+            :multiple="f.multiple"
+            :initial-options="f.multiple && record && f.optionsKey ? getPath(record, f.optionsKey) ?? [] : []"
           />
           <el-date-picker
             v-else-if="f.type === 'date' || f.type === 'birthdate'"
@@ -229,7 +260,7 @@ defineExpose({ submit, reset, invalid });
           </div>
           <!-- Pilihan cepat (mis. Hari Pakai: Weekday / Weekend), di luar rantai v-if input di atas -->
           <div v-if="f.presets" class="presets">
-            <el-button v-for="p in f.presets" :key="p.label" size="small" link type="primary" @click="model[f.key] = [...p.value]">{{ p.label }}</el-button>
+            <el-button v-for="p in f.presets" :key="p.label" size="small" link type="primary" @click="model[f.key] = Array.isArray(p.value) ? [...p.value] : p.value">{{ p.label }}</el-button>
           </div>
         </el-form-item>
       </el-col>

@@ -44,6 +44,12 @@ export const uploadApi = {
   image: (file, folder = 'vouchers') => http.post('/uploads/image', file, { params: { folder }, headers: { 'Content-Type': file.type } }),
 };
 
+// Import Excel per resource: download template (.xlsx) lalu upload file terisi (body = file mentah)
+export const importApi = {
+  template: (endpoint) => http.get(`/${endpoint}/import/template`, { responseType: 'blob', silent: true, timeout: 60000 }),
+  upload: (endpoint, file) => http.post(`/${endpoint}/import`, file, { headers: { 'Content-Type': 'application/octet-stream' }, silent: true, timeout: 180000 }),
+};
+
 export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
 
 export const rewardApi = {

@@ -1,4 +1,6 @@
 // Definisi resource CMS: endpoint, kolom tabel, filter & field form (dipakai CrudView generik)
+import dayjs from 'dayjs';
+
 import { date as fmtDate, num, rupiah } from '@/utils/format';
 
 const BOOL_FILTER = [{ label: 'Aktif', value: 'true' }, { label: 'Nonaktif', value: 'false' }];
@@ -84,6 +86,33 @@ const httpStatusBadge = (v) => ({ label: String(v), color: v >= 500 ? 'danger' :
 
 const ESB_TRX_STATUS = [{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
 const isType = (...types) => (m) => types.includes(m.voucherType);
+// Master voucher: Masa Berlaku ↔ Mulai Berlaku / Batas Akhir saling mengisi (mis. 30 hari dari 1 Nov → 1 Des)
+const syncUntilFromDays = (m) => {
+  if (m.validFrom && m.validDays > 0) m.validUntil = dayjs(m.validFrom).add(m.validDays, 'day').format('YYYY-MM-DD');
+};
+const syncDaysFromRange = (m) => {
+  if (!m.validFrom || !m.validUntil) return;
+  const days = dayjs(m.validUntil).diff(dayjs(m.validFrom), 'day');
+  if (days >= 1) m.validDays = days;
+};
+// Segmen master voucher otomatis: ikon I / C di tabel + tooltip aturan terbit
+const VOUCHER_SEGMENTS = [
+  { label: 'Initial', value: 'INITIAL', icon: 'I', color: 'success' },
+  { label: 'Comeback', value: 'COMEBACK', icon: 'C', color: 'warning' },
+];
+const segmentInfo = (row) => {
+  if (row.segment === 'INITIAL') return { ...VOUCHER_SEGMENTS[0], title: 'Initial Voucher', rule: 'Terbit otomatis sekali ke member baru saat registrasi (aplikasi mobile atau tambah member di CMS).' };
+  if (row.segment === 'COMEBACK') {
+    const days = row.segmentDays ?? '-';
+    return {
+      ...VOUCHER_SEGMENTS[1],
+      icon: 'C',
+      title: `Comeback Voucher · > ${days} hari`,
+      rule: `Terbit otomatis ke member aktif yang tidak bertransaksi lebih dari ${days} hari (dicek setiap hari 00:05 WIB). Patokan: transaksi terakhir, atau tanggal registrasi bila belum pernah transaksi. Terbit sekali per periode tidak aktif; member harus bertransaksi lagi agar bisa mendapatkannya kembali.`,
+    };
+  }
+  return null;
+};
 const templateRel = { type: 'relation', endpoint: 'voucher-templates', labelKey: 'title' };
 
 // Ringkasan nilai voucher sesuai tipe ESB
@@ -124,6 +153,7 @@ const AUDIT_ACTIONS = [
   { label: 'Regenerate Key', value: 'REGENERATE_KEY', color: 'warning' },
   { label: 'Lihat Key', value: 'REVEAL_KEY', color: 'danger' },
   { label: 'Hitung Ulang', value: 'RECALCULATE', color: 'warning' },
+  { label: 'Import Excel', value: 'IMPORT', color: 'primary' },
 ];
 const AUDIT_RESOURCES = [
   ['auth', 'Autentikasi'], ['members', 'Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
@@ -152,6 +182,7 @@ export const resources = {
     icon: 'User',
     endpoint: 'members',
     detailRoute: 'member-detail',
+    importable: true, // tombol Import Excel (template + upload)
     columns: [
       { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
       { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },
@@ -190,7 +221,7 @@ export const resources = {
       { key: 'title', label: 'Judul', minWidth: 180 },
       { key: 'minSpend', label: 'Min. Belanja 365 Hari', width: 190, type: 'currency', sortable: true },
       { key: 'pointMultiplier', label: 'Multiplier Poin', width: 130, format: (v) => `${Number(v ?? 1).toLocaleString('id-ID')}x` },
-      { key: 'birthdayVoucherTemplate.title', label: 'Voucher Ulang Tahun', minWidth: 200, empty: '-' },
+      { key: 'birthdayVoucherTemplates', label: 'Voucher Ulang Tahun', minWidth: 220, format: (v) => (v?.length ? v.map((t) => t.title).join(', ') : '-') },
       { key: '_count.benefits', label: 'Benefit', width: 100, type: 'number' },
       { key: '_count.members', label: 'Member', width: 100, type: 'number' },
     ],
@@ -199,7 +230,19 @@ export const resources = {
       { key: 'title', label: 'Judul', type: 'text', required: true },
       { key: 'minSpend', label: 'Minimal Belanja 365 Hari', type: 'currency', required: true, default: 0 },
       { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 0.1, max: 10, step: 0.5, precision: 2, default: 1, tooltip: 'Pengali poin transaksi member tier ini, mis. 1 / 1.5 / 2 (dikalikan juga dengan multiplier outlet)' },
-      { key: 'birthdayVoucherTemplateId', label: 'Voucher Ulang Tahun', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Kosong = tanpa voucher ulang tahun', tooltip: 'Terbit otomatis sekali per tahun di hari ulang tahun member (00:05 WIB). Hanya untuk member yang sudah terdaftar minimal 7 hari sebelum hari ulang tahunnya.' },
+      {
+        key: 'birthdayVoucherTemplateIds',
+        label: 'Voucher Ulang Tahun',
+        type: 'relation',
+        multiple: true,
+        endpoint: 'voucher-templates',
+        labelKey: 'title',
+        optionsKey: 'birthdayVoucherTemplates',
+        default: () => [],
+        full: true,
+        placeholder: 'Cari & pilih voucher (bisa lebih dari satu); kosong = tanpa voucher ulang tahun',
+        tooltip: 'Setiap voucher terpilih terbit otomatis sekali per tahun di hari ulang tahun member (00:05 WIB). Hanya untuk member yang sudah terdaftar minimal 7 hari sebelum hari ulang tahunnya.',
+      },
     ],
   },
 
@@ -278,6 +321,7 @@ export const resources = {
     subtitle: 'Multi-brand: outlet dikelompokkan per brand (mis. Pancious, House of Brooklyn)',
     icon: 'CollectionTag',
     endpoint: 'brands',
+    noCreate: true, // tombol Tambah Brand disembunyikan
     columns: [
       { key: 'sortOrder', label: 'Urutan', width: 90, sortable: true },
       { key: 'code', label: 'Kode', width: 140 },
@@ -358,10 +402,12 @@ export const resources = {
     subtitle: 'Template voucher (tipe ESB, nilai, masa berlaku, outlet) yang diterbitkan ke member',
     icon: 'Tickets',
     endpoint: 'voucher-templates',
+    importable: true,
     columns: [
       { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 220 },
       { key: 'voucherType', label: 'Tipe ESB', width: 170, type: 'enum', options: ESB_VOUCHER_TYPES },
+      { key: 'segment', label: 'Segmen', width: 120, type: 'segment', segment: segmentInfo, empty: 'Reguler' },
       { key: 'amount', label: 'Nilai', minWidth: 160, format: voucherValue },
       { key: 'minSpend', label: 'Min. Belanja', width: 130, type: 'currency' },
       { key: 'merchant.name', label: 'Outlet', minWidth: 150, empty: 'Semua Outlet' },
@@ -374,6 +420,7 @@ export const resources = {
     ],
     filters: [
       { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
+      { key: 'segment', label: 'Segmen', type: 'select', options: VOUCHER_SEGMENTS },
       { key: 'merchantId', label: 'Outlet', ...merchantRel },
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
     ],
@@ -381,6 +428,26 @@ export const resources = {
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
       { key: 'voucherType', label: 'Tipe Voucher ESB', type: 'select', options: ESB_VOUCHER_TYPES, required: true },
       { key: 'category', label: 'Kategori', type: 'select', options: VOUCHER_CATEGORIES, required: true },
+      {
+        key: 'segment',
+        label: 'Segmen',
+        type: 'select',
+        options: VOUCHER_SEGMENTS,
+        placeholder: 'Kosong = reguler (diterbitkan manual / reward)',
+        tooltip: 'Initial = terbit otomatis saat member registrasi. Comeback = terbit otomatis bila member tidak bertransaksi lebih dari N hari',
+      },
+      {
+        key: 'segmentDays',
+        label: 'Tidak Transaksi Lebih Dari (hari)',
+        type: 'number',
+        min: 1,
+        max: 3650,
+        required: true,
+        placeholder: '90 / 180',
+        showIf: (m) => m.segment === 'COMEBACK',
+        presets: [{ label: '90 hari', value: 90 }, { label: '180 hari', value: 180 }],
+        tooltip: 'Comeback voucher terbit ke member yang transaksi terakhirnya lebih lama dari jumlah hari ini',
+      },
       { key: 'imageUrl', label: 'Gambar Voucher', type: 'image', folder: 'vouchers', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9' },
       { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
       { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
@@ -390,9 +457,9 @@ export const resources = {
       { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
-      { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true },
-      { key: 'validFrom', label: 'Mulai Berlaku (opsional)', type: 'date', placeholder: 'Voucher belum bisa dipakai sebelum tanggal ini' },
-      { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini' },
+      { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true, onChange: syncUntilFromDays, tooltip: 'Bila Mulai Berlaku diisi, Batas Akhir otomatis = Mulai Berlaku + masa berlaku' },
+      { key: 'validFrom', label: 'Mulai Berlaku (opsional)', type: 'date', placeholder: 'Voucher belum bisa dipakai sebelum tanggal ini', onChange: syncUntilFromDays },
+      { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini', onChange: syncDaysFromRange, tooltip: 'Bila Mulai Berlaku diisi, Masa Berlaku otomatis = selisih hari Mulai Berlaku s/d Batas Akhir' },
       {
         key: 'usableDays',
         label: 'Hari Pakai',
@@ -417,6 +484,7 @@ export const resources = {
     subtitle: 'Daftar member dan voucher yang dimiliki (terbit dari master voucher)',
     icon: 'Ticket',
     endpoint: 'vouchers',
+    importable: true,
     columns: [
       { key: 'code', label: 'Kode', width: 140 },
       { key: 'member.fullName', label: 'Member', minWidth: 160 },
@@ -570,7 +638,6 @@ export const resources = {
     columns: [
       { key: 'imageUrl', label: 'Banner', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 240 },
-      { key: 'backgroundColor', label: 'Warna', width: 110, type: 'color', empty: 'Default' },
       { key: 'sortOrder', label: 'Urutan', width: 90, type: 'number', sortable: true },
       { key: 'startAt', label: 'Mulai', width: 130, type: 'date', empty: 'Langsung', sortable: true },
       { key: 'endAt', label: 'Berakhir', width: 130, type: 'date', empty: 'Tanpa batas', sortable: true },
