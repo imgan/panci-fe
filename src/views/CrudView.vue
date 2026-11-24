@@ -169,8 +169,9 @@ async function recalculate(row) {
             :endpoint="flt.endpoint"
             :label-key="flt.labelKey"
             :sub-key="flt.subKey"
-            :placeholder="flt.label"
-            style="width: 200px"
+            :placeholder="flt.preload === false ? `${flt.label} (ketik untuk cari)` : flt.label"
+            :preload="flt.preload !== false"
+            style="width: 220px"
             @update:model-value="onFilter"
           />
           <el-select v-else v-model="query.filters[flt.key]" :placeholder="flt.label" clearable style="width: 160px" @change="onFilter">

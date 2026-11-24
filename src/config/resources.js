@@ -500,7 +500,7 @@ export const resources = {
       { key: 'usedMerchant.name', label: 'Dipakai di', minWidth: 140, empty: '-' },
     ],
     filters: [
-      { key: 'memberId', label: 'Member', ...memberRel },
+      { key: 'memberId', label: 'Member', ...memberRel, preload: false },
       { key: 'status', label: 'Status', type: 'select', options: VOUCHER_STATUS },
       { key: 'templateId', label: 'Master Voucher', ...templateRel },
       { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
@@ -625,7 +625,7 @@ export const resources = {
     ],
     filters: [
       { key: 'challengeId', label: 'Challenge', type: 'relation', endpoint: 'challenges', labelKey: 'title' },
-      { key: 'memberId', label: 'Member', ...memberRel },
+      { key: 'memberId', label: 'Member', ...memberRel, preload: false },
       { key: 'completedAt', label: 'Status', type: 'select', options: [{ label: 'Selesai', value: 'true' }, { label: 'Belum selesai', value: 'false' }] },
     ],
   },
@@ -680,7 +680,7 @@ export const resources = {
       { key: 'isRead', label: 'Dibaca', width: 90, type: 'bool', trueLabel: 'Ya', falseLabel: 'Belum' },
       { key: 'createdAt', label: 'Dikirim', width: 170, type: 'datetime', sortable: true },
     ],
-    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES }, { key: 'memberId', label: 'Member', ...memberRel }],
+    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
@@ -703,7 +703,7 @@ export const resources = {
       { key: 'info', label: 'Info', minWidth: 160 },
       { key: 'points', label: 'Poin', width: 100, type: 'points', sortable: true },
     ],
-    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: TX_TYPES }, { key: 'memberId', label: 'Member', ...memberRel }],
+    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: TX_TYPES }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
   },
 
   receipts: {
@@ -721,7 +721,7 @@ export const resources = {
       { key: 'pointsEarned', label: 'Poin', width: 90, type: 'number' },
       { key: 'paymentMethod', label: 'Pembayaran', minWidth: 160 },
     ],
-    filters: [{ key: 'merchantId', label: 'Outlet', ...merchantRel }, { key: 'memberId', label: 'Member', ...memberRel }],
+    filters: [{ key: 'merchantId', label: 'Outlet', ...merchantRel }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
   },
 
   'esb-transactions': {
@@ -746,7 +746,7 @@ export const resources = {
     filters: [
       { key: 'processStatus', label: 'Hasil', type: 'select', options: ESB_STATUS },
       { key: 'statusId', label: 'Status POS', type: 'select', options: ESB_TRX_STATUS },
-      { key: 'merchantId', label: 'Outlet', ...merchantRel },
+      { key: 'merchantId', label: 'Outlet', ...merchantRel, preload: false },
     ],
   },
 

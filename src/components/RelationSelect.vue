@@ -14,6 +14,8 @@ const props = defineProps({
   // Mode multiple: data awal terpilih [{ id, [labelKey] }] agar label langsung tampil saat edit
   multiple: { type: Boolean, default: false },
   initialOptions: { type: Array, default: () => [] },
+  // false = tidak memuat daftar rekomendasi di awal; data baru dicari saat admin mengetik (untuk data besar, mis. member)
+  preload: { type: Boolean, default: true },
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -25,6 +27,11 @@ const toId = (v) => (v == null || v === '' ? null : Number(v));
 const selectedIds = computed(() => (props.multiple ? (props.modelValue ?? []).map(toId).filter(Boolean) : [toId(props.modelValue)].filter(Boolean)));
 
 async function search(q = '') {
+  // Mode tanpa rekomendasi: kata kunci kosong tidak memuat daftar, cukup sisakan opsi terpilih
+  if (!props.preload && !q.trim()) {
+    options.value = options.value.filter((o) => selectedIds.value.includes(o.id));
+    return;
+  }
   loading.value = true;
   try {
     const res = await api.list({ search: q, limit: 20 });
@@ -62,7 +69,7 @@ const value = computed(() => (props.multiple ? selectedIds.value : selectedIds.v
 const onChange = (v) => emit('update:modelValue', props.multiple ? v ?? [] : v ?? null);
 
 watch(() => props.modelValue, ensureSelected, { deep: true });
-onMounted(() => search());
+onMounted(() => (props.preload ? search() : ensureSelected()));
 </script>
 
 <template>
@@ -76,6 +83,7 @@ onMounted(() => search());
     :remote-method="search"
     :loading="loading"
     :placeholder="placeholder"
+    :no-data-text="preload ? undefined : 'Ketik untuk mencari'"
     style="width: 100%"
     @update:model-value="onChange"
   >
