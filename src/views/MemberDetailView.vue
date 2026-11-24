@@ -116,9 +116,6 @@ const tierProgress = computed(() => {
                 <el-tag :type="member.isActive ? 'success' : 'info'" size="small">{{ member.isActive ? 'Aktif' : 'Nonaktif' }}</el-tag>
               </el-descriptions-item>
             </el-descriptions>
-            <div style="margin-top: 8px">
-              <el-tag v-for="p in member.foodPreferences" :key="p" size="small" style="margin: 0 6px 6px 0">{{ p }}</el-tag>
-            </div>
           </div>
         </el-col>
 

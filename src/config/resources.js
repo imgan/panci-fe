@@ -175,7 +175,6 @@ export const resources = {
       { key: 'email', label: 'Email', type: 'text', placeholder: 'nama@email.com' },
       { key: 'birthDate', label: 'Tanggal Lahir', type: 'birthdate' },
       { key: 'gender', label: 'Jenis Kelamin', type: 'select', options: GENDERS },
-      { key: 'foodPreferences', label: 'Preferensi Makanan', type: 'tags', full: true, tooltip: 'Contoh: Pedas, Vegetarian. Ketik satu preferensi lalu tekan Enter untuk menambahkannya.' },
       { key: 'password', label: 'Password Aplikasi', type: 'password', placeholder: 'Opsional, min. 8 karakter', tooltip: 'Opsional, minimal 8 karakter. Saat edit, kosongkan jika password tidak ingin diubah.' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],

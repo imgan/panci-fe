@@ -21,7 +21,7 @@ const COLOR_PRESETS = ['#91A9B9', '#C8A27A', '#E8B4A0', '#A3B18A', '#6D8299', '#
 const formRef = ref();
 // Password dirender type="text" + disamarkan via CSS: tanpa input type="password",
 // password manager browser tidak menganggap form ini form login sehingga tidak
-// meng-autofill email/password CMS (email autofill sempat masuk jadi tag Preferensi Makanan).
+// meng-autofill email/password CMS (email autofill sempat masuk ke field tag).
 const shownPassword = reactive({});
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
