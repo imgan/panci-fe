@@ -199,7 +199,7 @@ export const resources = {
       { key: 'title', label: 'Judul', type: 'text', required: true },
       { key: 'minSpend', label: 'Minimal Belanja 365 Hari', type: 'currency', required: true, default: 0 },
       { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 0.1, max: 10, step: 0.5, precision: 2, default: 1, tooltip: 'Pengali poin transaksi member tier ini, mis. 1 / 1.5 / 2 (dikalikan juga dengan multiplier outlet)' },
-      { key: 'birthdayVoucherTemplateId', label: 'Voucher Ulang Tahun', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Kosong = tanpa voucher ulang tahun', tooltip: 'Terbit otomatis sekali per tahun di hari ulang tahun member (00:05 WIB)' },
+      { key: 'birthdayVoucherTemplateId', label: 'Voucher Ulang Tahun', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Kosong = tanpa voucher ulang tahun', tooltip: 'Terbit otomatis sekali per tahun di hari ulang tahun member (00:05 WIB). Hanya untuk member yang sudah terdaftar minimal 7 hari sebelum hari ulang tahunnya.' },
     ],
   },
 
