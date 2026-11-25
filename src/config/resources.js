@@ -157,7 +157,7 @@ const AUDIT_ACTIONS = [
 ];
 const AUDIT_RESOURCES = [
   ['auth', 'Autentikasi'], ['members', 'Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
-  ['challenges', 'Challenge'], ['promotions', 'Promosi'], ['notifications', 'Notifikasi'], ['api-keys', 'API Key'], ['admins', 'Admin'], ['roles', 'Role'],
+  ['challenges', 'Challenge'], ['promotions', 'Promosi'], ['notifications', 'Notifikasi'], ['api-keys', 'API Key'], ['admins', 'Admin'], ['roles', 'Role'], ['configuration', 'Konfigurasi'],
 ].map(([value, label]) => ({ value, label }));
 
 // Ringkasan perubahan audit log untuk kolom tabel
@@ -758,6 +758,13 @@ export const resources = {
     ],
   },
 
+  configuration: {
+    title: 'Konfigurasi',
+    subtitle: 'Konversi poin & aturan voucher ulang tahun',
+    icon: 'Setting',
+    view: () => import('@/views/ConfigurationView.vue'),
+  },
+
   'api-docs': {
     title: 'Dokumentasi API',
     subtitle: 'Swagger API ESB & CMS',
@@ -855,5 +862,5 @@ export const menuGroups = [
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
-  { title: 'Sistem', items: ['admins', 'roles', 'audit-logs'] },
+  { title: 'Sistem', items: ['configuration', 'admins', 'roles', 'audit-logs'] },
 ];

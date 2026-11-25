@@ -61,3 +61,9 @@ export const voucherApi = {
   ...resourceApi('vouchers'),
   markUsed: (id) => http.patch(`/vouchers/${id}/use`),
 };
+
+// Menu Konfigurasi: konversi Rp → poin & minimal hari terdaftar voucher ulang tahun
+export const configApi = {
+  get: () => http.get('/configuration'),
+  update: (data) => http.put('/configuration', data),
+};
