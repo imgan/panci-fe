@@ -154,6 +154,7 @@ const AUDIT_ACTIONS = [
   { label: 'Lihat Key', value: 'REVEAL_KEY', color: 'danger' },
   { label: 'Hitung Ulang', value: 'RECALCULATE', color: 'warning' },
   { label: 'Import Excel', value: 'IMPORT', color: 'primary' },
+  { label: 'Jalankan Job', value: 'RUN_JOB', color: 'warning' },
 ];
 const AUDIT_RESOURCES = [
   ['auth', 'Autentikasi'], ['members', 'Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
