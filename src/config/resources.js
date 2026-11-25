@@ -108,7 +108,7 @@ const segmentInfo = (row) => {
       ...VOUCHER_SEGMENTS[1],
       icon: 'C',
       title: `Comeback Voucher · > ${days} hari`,
-      rule: `Terbit otomatis ke member aktif yang tidak bertransaksi lebih dari ${days} hari (dicek setiap hari 00:05 WIB). Patokan: transaksi terakhir, atau tanggal registrasi bila belum pernah transaksi. Terbit sekali per periode tidak aktif; member harus bertransaksi lagi agar bisa mendapatkannya kembali.`,
+      rule: `Terbit otomatis ke member aktif yang tidak bertransaksi lebih dari ${days} hari (dicek setiap hari 00:05 WIB). Patokan: transaksi terakhir, atau tanggal registrasi bila belum pernah transaksi. Tidak terbit lagi selama member masih punya voucher ini yang aktif; bila sudah terpakai / kedaluwarsa dan member masih tidak bertransaksi, voucher terbit lagi.`,
     };
   }
   return null;
