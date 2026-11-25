@@ -245,7 +245,7 @@ async function recalculate(row) {
       </div>
     </div>
 
-    <el-dialog v-if="res.fields" v-model="formOpen" :title="`${editing ? 'Edit' : 'Tambah'} ${res.title}`" width="720px" destroy-on-close>
+    <el-dialog v-if="res.fields" v-model="formOpen" :title="`${editing ? 'Edit' : 'Tambah'} ${res.title}`" width="720px" destroy-on-close :close-on-click-modal="false">
       <ResourceForm ref="formRef" :fields="res.fields" :record="editing" :server-errors="serverErrors" />
       <template #footer>
         <el-button @click="formOpen = false">Batal</el-button>

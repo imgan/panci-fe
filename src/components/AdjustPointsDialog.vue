@@ -45,7 +45,7 @@ async function save() {
 </script>
 
 <template>
-  <el-dialog :model-value="modelValue" title="Penyesuaian Poin" width="440px" @update:model-value="emit('update:modelValue', $event)">
+  <el-dialog :model-value="modelValue" title="Penyesuaian Poin" width="440px" :close-on-click-modal="false" @update:model-value="emit('update:modelValue', $event)">
     <p v-if="member" class="muted">{{ member.fullName }} · saldo saat ini <strong>{{ num(member.points) }}</strong> poin</p>
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
       <el-form-item label="Jenis">

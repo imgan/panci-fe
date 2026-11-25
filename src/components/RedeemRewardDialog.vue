@@ -33,7 +33,7 @@ async function submit() {
 </script>
 
 <template>
-  <el-dialog v-model="open" title="Tukarkan Reward untuk Member" width="520px" destroy-on-close>
+  <el-dialog v-model="open" title="Tukarkan Reward untuk Member" width="520px" destroy-on-close :close-on-click-modal="false">
     <template v-if="model">
       <el-descriptions :column="1" border size="small">
         <el-descriptions-item label="Reward">{{ model.title }}</el-descriptions-item>

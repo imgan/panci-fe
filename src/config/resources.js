@@ -206,7 +206,7 @@ export const resources = {
       { key: 'email', label: 'Email', type: 'text', placeholder: 'nama@email.com' },
       { key: 'birthDate', label: 'Tanggal Lahir', type: 'birthdate' },
       { key: 'gender', label: 'Jenis Kelamin', type: 'select', options: GENDERS },
-      { key: 'password', label: 'Password Aplikasi', type: 'password', placeholder: 'Opsional, min. 8 karakter', tooltip: 'Opsional, minimal 8 karakter. Saat edit, kosongkan jika password tidak ingin diubah.' },
+      { key: 'password', label: 'Password Aplikasi', type: 'password', requiredOnCreate: true, placeholder: 'Min. 8 karakter', tooltip: 'Wajib saat tambah member, minimal 8 karakter. Saat edit, kosongkan jika password tidak ingin diubah.' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
@@ -316,29 +316,6 @@ export const resources = {
     ],
   },
 
-  brands: {
-    title: 'Brand',
-    subtitle: 'Multi-brand: outlet dikelompokkan per brand (mis. Pancious, House of Brooklyn)',
-    icon: 'CollectionTag',
-    endpoint: 'brands',
-    noCreate: true, // tombol Tambah Brand disembunyikan
-    columns: [
-      { key: 'sortOrder', label: 'Urutan', width: 90, sortable: true },
-      { key: 'code', label: 'Kode', width: 140 },
-      { key: 'name', label: 'Nama', minWidth: 180, sortable: true },
-      { key: '_count.merchants', label: 'Outlet', width: 90, type: 'number' },
-      { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
-    ],
-    filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
-    fields: [
-      { key: 'code', label: 'Kode', type: 'text', required: true, placeholder: 'PANCIOUS', tooltip: 'Huruf / angka unik, dipakai aplikasi untuk filter outlet per brand' },
-      { key: 'name', label: 'Nama Brand', type: 'text', required: true, placeholder: 'Pancious' },
-      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
-      { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
-      { key: 'logoUrl', label: 'Logo', type: 'image', folder: 'merchants', hint: 'PNG / JPG / WEBP, maks. 2 MB' },
-    ],
-  },
-
   cities: {
     title: 'Kota & Menu',
     subtitle: 'Urutan tab kota di halaman Dine aplikasi & link menu per kota (tombol Menu)',
@@ -433,8 +410,8 @@ export const resources = {
         label: 'Segmen',
         type: 'select',
         options: VOUCHER_SEGMENTS,
-        placeholder: 'Kosong = reguler (diterbitkan manual / reward)',
-        tooltip: 'Initial = terbit otomatis saat member registrasi. Comeback = terbit otomatis bila member tidak bertransaksi lebih dari N hari',
+        placeholder: 'Reguler',
+        tooltip: 'Kosong = Reguler (diterbitkan manual / lewat reward). Initial = terbit otomatis saat member registrasi. Comeback = terbit otomatis bila member tidak bertransaksi lebih dari N hari',
       },
       {
         key: 'segmentDays',
@@ -875,7 +852,7 @@ export const resources = {
 // Urutan & grup menu sidebar
 export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
-  { title: 'Katalog', items: ['brands', 'merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
+  { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['admins', 'roles', 'audit-logs'] },

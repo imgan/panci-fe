@@ -112,6 +112,7 @@ const rules = computed(() =>
       .map((f) => {
         const list = [];
         if (f.required || (f.requiredOnCreate && !isEdit.value)) list.push({ required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] });
+        if (f.type === 'password') list.push({ validator: (_r, v, cb) => (v && String(v).length < 8 ? cb(new Error('Minimal 8 karakter')) : cb()), trigger: ['blur', 'change'] });
         if (f.type === 'phone') list.push({ validator: (_r, v, cb) => { const err = phoneError(v); return err ? cb(new Error(err)) : cb(); }, trigger: ['blur', 'change'] });
         return [f.key, list];
       })
