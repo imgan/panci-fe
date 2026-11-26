@@ -1,7 +1,7 @@
-<!-- Dialog import Excel: langkah 1 download template, langkah 2 upload file terisi; error ditampilkan per baris -->
+<!-- Dialog import Excel: download template, lalu upload file terisi; error ditampilkan per baris -->
 <script setup>
 import { ElMessage } from 'element-plus';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 
 import { importApi } from '@/api';
 
@@ -13,15 +13,6 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'saved']);
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const storageKey = computed(() => `pancious_import_template_${props.endpoint}`);
-const readFlag = () => {
-  try {
-    return localStorage.getItem(storageKey.value) === '1';
-  } catch {
-    return false;
-  }
-};
-
 const downloaded = ref(false);
 const downloading = ref(false);
 const uploading = ref(false);
@@ -34,8 +25,7 @@ watch(
   () => props.modelValue,
   (open) => {
     if (!open) return;
-    // Template pernah didownload di browser ini → langkah upload langsung terbuka
-    downloaded.value = readFlag();
+    downloaded.value = false;
     file.value = null;
     fileList.value = [];
     errorMessage.value = '';
@@ -66,11 +56,6 @@ async function downloadTemplate() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     downloaded.value = true;
-    try {
-      localStorage.setItem(storageKey.value, '1');
-    } catch {
-      /* storage diblokir */
-    }
   } catch (err) {
     ElMessage.error(await blobMessage(err));
   } finally {
@@ -83,7 +68,7 @@ function onFileChange(uploadFile) {
   errorMessage.value = '';
   errors.value = [];
   if (!/\.xlsx$/i.test(raw.name)) {
-    ElMessage.error('File harus berformat .xlsx (gunakan template yang sudah didownload)');
+    ElMessage.error('File harus berformat .xlsx (gunakan format template)');
     fileList.value = [];
     file.value = null;
     return;
@@ -138,11 +123,11 @@ const close = () => emit('update:modelValue', false);
       </div>
     </div>
 
-    <div class="step" :class="{ disabled: !downloaded }">
+    <div class="step">
       <div class="step-no">2</div>
       <div class="step-body">
         <div class="step-title">Upload file yang sudah diisi</div>
-        <p class="muted">{{ downloaded ? 'Format .xlsx, maksimal 5 MB / 1.000 baris.' : 'Download template terlebih dahulu sebelum upload.' }}</p>
+        <p class="muted">Format .xlsx sesuai template, maksimal 5 MB / 1.000 baris.</p>
         <el-upload
           drag
           action="#"
@@ -150,7 +135,7 @@ const close = () => emit('update:modelValue', false);
           :auto-upload="false"
           :limit="2"
           :file-list="fileList"
-          :disabled="!downloaded || uploading"
+          :disabled="uploading"
           :on-change="onFileChange"
           :on-remove="onFileRemove"
         >
@@ -171,7 +156,7 @@ const close = () => emit('update:modelValue', false);
 
     <template #footer>
       <el-button :disabled="uploading" @click="close">Batal</el-button>
-      <el-button type="primary" :icon="'Upload'" :loading="uploading" :disabled="!file || !downloaded" @click="submit">Import</el-button>
+      <el-button type="primary" :icon="'Upload'" :loading="uploading" :disabled="!file" @click="submit">Import</el-button>
     </template>
   </el-dialog>
 </template>
@@ -181,9 +166,6 @@ const close = () => emit('update:modelValue', false);
   display: flex;
   gap: 14px;
   margin-bottom: 18px;
-}
-.step.disabled {
-  opacity: 0.55;
 }
 .step-no {
   flex: none;
