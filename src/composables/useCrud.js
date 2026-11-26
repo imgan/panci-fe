@@ -32,7 +32,14 @@ export function useCrud(endpoint) {
     serverErrors.value = [];
     try {
       const res = id ? await api.update(id, payload) : await api.create(payload);
-      ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
+      const delivery = endpoint === 'notifications' && !id ? res.data?.pushDelivery : null;
+      if (delivery?.status === 'failed') {
+        ElMessage.warning(`Notifikasi in-app tersimpan, tetapi push gagal: ${delivery.reason}`);
+      } else if (delivery?.status === 'skipped') {
+        ElMessage.warning(`Notifikasi in-app tersimpan, push tidak dikirim: ${delivery.reason}`);
+      } else {
+        ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
+      }
       await fetch();
       return res;
     } catch (e) {
