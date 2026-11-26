@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "FLMW4PNX76.id.cranium.panciousMobile",
+        "paths": ["/reset-password", "/reset-password/*"],
+        "appIDs": ["FLMW4PNX76.id.cranium.panciousMobile"],
+        "components": [
+          {
+            "/": "/reset-password*",
+            "comment": "Password reset link from the email"
+          }
+        ]
+      }
+    ]
+  }
+}
