@@ -437,7 +437,7 @@ export const resources = {
       { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
       { key: 'maxDiscount', label: 'Maksimal Potongan (opsional)', type: 'currency', showIf: isType('DISCOUNT'), tooltip: 'Mis. 10% s/d Rp100.000; kosong = tanpa batas. Atur juga batas yang sama di promotion code ESB' },
       { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
-      { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'OPEN_BILL_DISCOUNT_RP') },
+      { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
       { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true, onChange: syncUntilFromDays, tooltip: 'Bila Mulai Berlaku diisi, Batas Akhir otomatis = Mulai Berlaku + masa berlaku' },
