@@ -32,7 +32,7 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
       </template>
       <span class="segment-cell">
         <span class="segment-icon" :class="`is-${col.segment(row).color}`">{{ col.segment(row).icon }}</span>
-        <span v-if="row.segment === 'COMEBACK' && row.segmentDays" class="segment-days">&gt;{{ row.segmentDays }} hari</span>
+        <span v-if="row.segment === 'COMEBACK' && row.segmentDays" class="segment-days">≥{{ row.segmentDays }} hari</span>
       </span>
     </el-tooltip>
     <span v-else class="muted">{{ col.empty ?? '-' }}</span>

@@ -25,6 +25,21 @@ server {
         try_files $uri =404;
     }
 
+    # Android App Links & iOS Universal Links aplikasi mobile (file dari tim mobile di public/.well-known/):
+    # harus 200 tanpa redirect, Content-Type application/json (apple-app-site-association tanpa ekstensi)
+    location /.well-known/ {
+        default_type application/json;
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    # Link reset password dari email: halaman fallback yang membuka aplikasi (pancious://) bila App Links tidak aktif
+    location = /reset-password {
+        add_header Cache-Control "no-store";
+        add_header Referrer-Policy "no-referrer";
+        try_files /reset-password.html =404;
+    }
+
     # SPA: semua route Vue Router jatuh ke index.html (tanpa cache agar versi baru langsung terpakai)
     location / {
         add_header Cache-Control "no-cache";

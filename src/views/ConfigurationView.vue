@@ -1,4 +1,4 @@
-<!-- Konfigurasi aplikasi: konversi Rp → poin & minimal hari terdaftar untuk voucher ulang tahun -->
+<!-- Konfigurasi aplikasi: konversi Rp → poin, minimal hari terdaftar untuk voucher ulang tahun, Contact Us aplikasi mobile -->
 <script setup>
 import { ElMessage } from 'element-plus';
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -13,10 +13,41 @@ const canUpdate = computed(() => auth.can('configuration', 'update'));
 const loading = ref(true);
 const saving = ref(false);
 const saved = ref(null);
-const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null });
+const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
 
-const dirty = computed(() => saved.value && (form.pointEarnRate !== saved.value.pointEarnRate || form.birthdayMinRegisteredDays !== saved.value.birthdayMinRegisteredDays));
-const invalid = computed(() => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0);
+const SOCIALS = [
+  { value: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/pancious' },
+  { value: 'facebook', label: 'Facebook', placeholder: 'https://www.facebook.com/pancious' },
+  { value: 'x', label: 'X (Twitter)', placeholder: 'https://x.com/pancious' },
+];
+const socialPlaceholder = (type) => SOCIALS.find((o) => o.value === type)?.placeholder ?? 'https://';
+const addSocial = () => form.contactSocials.push({ type: SOCIALS.find((o) => !form.contactSocials.some((s) => s.type === o.value))?.value ?? 'instagram', url: '' });
+const moveSocial = (i, d) => form.contactSocials.splice(i + d, 0, ...form.contactSocials.splice(i, 1));
+
+// Nilai yang dikirim ke API (string kosong = null / disembunyikan di aplikasi)
+const payload = () => ({
+  pointEarnRate: form.pointEarnRate,
+  birthdayMinRegisteredDays: form.birthdayMinRegisteredDays,
+  contactPhone: form.contactPhone.trim() || null,
+  contactEmail: form.contactEmail.trim() || null,
+  contactWebsite: form.contactWebsite.trim() || null,
+  contactSocials: form.contactSocials.map((s) => ({ type: s.type, url: s.url.trim() })),
+});
+const snapshot = (d) =>
+  JSON.stringify({
+    pointEarnRate: d.pointEarnRate,
+    birthdayMinRegisteredDays: d.birthdayMinRegisteredDays,
+    contactPhone: d.contactPhone || null,
+    contactEmail: d.contactEmail || null,
+    contactWebsite: d.contactWebsite || null,
+    contactSocials: d.contactSocials ?? [],
+  });
+const dirty = computed(() => saved.value && snapshot(payload()) !== snapshot(saved.value));
+const urlOk = (u) => /^https?:\/\/\S+\.\S+/.test(u.trim());
+const emailOk = computed(() => !form.contactEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim()));
+const invalid = computed(
+  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
+);
 
 // Contoh perhitungan untuk admin
 const examplePoints = computed(() => (form.pointEarnRate >= 1 ? Math.floor(150000 / form.pointEarnRate) : 0));
@@ -25,6 +56,10 @@ function apply(data) {
   saved.value = data;
   form.pointEarnRate = data.pointEarnRate;
   form.birthdayMinRegisteredDays = data.birthdayMinRegisteredDays;
+  form.contactPhone = data.contactPhone ?? '';
+  form.contactEmail = data.contactEmail ?? '';
+  form.contactWebsite = data.contactWebsite ?? '';
+  form.contactSocials = (data.contactSocials ?? []).map((s) => ({ ...s }));
 }
 
 onMounted(async () => {
@@ -38,7 +73,7 @@ onMounted(async () => {
 async function save() {
   saving.value = true;
   try {
-    const res = await configApi.update({ ...form });
+    const res = await configApi.update(payload());
     apply(res.data);
     ElMessage.success(res.message);
   } finally {
@@ -52,7 +87,7 @@ async function save() {
     <div class="page-header">
       <div>
         <h1>Konfigurasi</h1>
-        <p>Pengaturan aturan loyalty yang berlaku untuk semua member</p>
+        <p>Pengaturan aturan loyalty & informasi kontak di aplikasi mobile</p>
       </div>
     </div>
 
@@ -91,6 +126,41 @@ async function save() {
             <template v-else>0 = semua member dapat voucher ulang tahun, kapan pun mendaftar.</template>
           </p>
         </section>
+
+        <el-divider />
+
+        <section class="config-section">
+          <h3>Contact Us</h3>
+          <p class="muted">Tampil di halaman Profile → Contact Us aplikasi mobile. Kolom kosong = baris tidak ditampilkan.</p>
+          <div class="grid">
+            <el-form-item label="Telepon">
+              <el-input v-model="form.contactPhone" placeholder="+62 21 22512998" maxlength="40" clearable />
+            </el-form-item>
+            <el-form-item label="Email" :error="emailOk ? '' : 'Email tidak valid'">
+              <el-input v-model="form.contactEmail" placeholder="cs@pancious.com" maxlength="120" clearable />
+            </el-form-item>
+            <el-form-item label="Website">
+              <el-input v-model="form.contactWebsite" placeholder="pancious.com" maxlength="200" clearable />
+            </el-form-item>
+          </div>
+          <el-form-item label="Media Sosial (urutan sesuai tampil)">
+            <div class="socials">
+              <div v-for="(s, i) in form.contactSocials" :key="i" class="social-row">
+                <el-select v-model="s.type" style="width: 150px">
+                  <el-option v-for="o in SOCIALS" :key="o.value" :label="o.label" :value="o.value" />
+                </el-select>
+                <el-input v-model="s.url" :placeholder="socialPlaceholder(s.type)" :class="{ 'is-invalid': s.url && !urlOk(s.url) }" />
+                <el-button-group v-if="canUpdate">
+                  <el-button :disabled="i === 0" icon="ArrowUp" @click="moveSocial(i, -1)" />
+                  <el-button :disabled="i === form.contactSocials.length - 1" icon="ArrowDown" @click="moveSocial(i, 1)" />
+                  <el-button type="danger" plain icon="Delete" @click="form.contactSocials.splice(i, 1)" />
+                </el-button-group>
+              </div>
+              <p v-if="!form.contactSocials.length" class="muted">Belum ada; blok "Follow Our Socials" tidak ditampilkan.</p>
+              <el-button v-if="canUpdate && form.contactSocials.length < 3" icon="Plus" @click="addSocial">Tambah</el-button>
+            </div>
+          </el-form-item>
+        </section>
       </el-form>
 
       <div class="footer">
@@ -103,7 +173,32 @@ async function save() {
 
 <style scoped>
 .config-card {
-  max-width: 720px;
+  max-width: 760px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 16px;
+}
+.socials {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.social-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.social-row .el-input {
+  flex: 1;
+}
+.socials .muted {
+  margin: 0;
+}
+.is-invalid :deep(.el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-danger) inset;
 }
 .config-section h3 {
   margin: 0 0 4px;

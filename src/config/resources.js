@@ -107,8 +107,8 @@ const segmentInfo = (row) => {
     return {
       ...VOUCHER_SEGMENTS[1],
       icon: 'C',
-      title: `Comeback Voucher · > ${days} hari`,
-      rule: `Terbit otomatis ke member aktif yang tidak bertransaksi lebih dari ${days} hari (dicek setiap hari 00:05 WIB). Patokan: transaksi terakhir, atau tanggal registrasi bila belum pernah transaksi. Tidak terbit lagi selama member masih punya voucher ini yang aktif; bila sudah terpakai / kedaluwarsa dan member masih tidak bertransaksi, voucher terbit lagi.`,
+      title: `Comeback Voucher · ≥ ${days} hari`,
+      rule: `Terbit otomatis ke member aktif yang tidak bertransaksi ${days} hari atau lebih (dicek setiap hari 00:05 WIB), dihitung dari transaksi terakhir (atau tanggal registrasi bila belum pernah transaksi). Hanya sekali per periode: hitungan diulang setelah voucher terpakai; bila voucher expired tanpa terpakai, member harus bertransaksi dulu agar hitungan dimulai lagi.`,
     };
   }
   return null;
@@ -253,6 +253,7 @@ export const resources = {
     icon: 'Present',
     endpoint: 'tier-benefits',
     columns: [
+      { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'tier.name', label: 'Tier', width: 120, type: 'tag' },
       { key: 'title', label: 'Benefit', minWidth: 220 },
       { key: 'description', label: 'Deskripsi', minWidth: 260, empty: '-' },
@@ -265,9 +266,13 @@ export const resources = {
     ],
     fields: [
       { key: 'tierId', label: 'Tier', type: 'relation', endpoint: 'tiers', labelKey: 'name', required: true },
-      { key: 'title', label: 'Judul Benefit', type: 'text', required: true, placeholder: 'Complimentary Mineral Water' },
-      { key: 'description', label: 'Deskripsi', type: 'textarea', full: true },
+      { key: 'title', label: 'Judul Benefit', type: 'text', required: true, placeholder: 'Birthday Voucher 10%', tooltip: 'Teks chip benefit di aplikasi' },
       { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
+      { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, tooltip: 'Tab DESCRIPTION di halaman detail benefit' },
+      { key: 'name', label: 'Judul Halaman Detail', type: 'text', placeholder: 'Birthday Voucher', hint: 'Kosong = pakai Judul Benefit' },
+      { key: 'headline', label: 'Headline', type: 'text', placeholder: 'Birthday Voucher: 10% up to 100K', hint: 'Di bawah gambar; kosong = pakai Judul Benefit' },
+      { key: 'terms', label: 'Syarat & Ketentuan', type: 'textarea', full: true, tooltip: 'Tab T & C di halaman detail benefit' },
+      { key: 'imageUrl', label: 'Gambar', type: 'image', folder: 'benefits', hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9. Kosong = gambar bawaan aplikasi' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
