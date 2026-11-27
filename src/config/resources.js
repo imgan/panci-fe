@@ -1,7 +1,7 @@
 // Definisi resource CMS: endpoint, kolom tabel, filter & field form (dipakai CrudView generik)
 import dayjs from 'dayjs';
 
-import { date as fmtDate, num, rupiah } from '@/utils/format';
+import { date as fmtDate, num, rupiah, toLocalPhone } from '@/utils/format';
 
 const BOOL_FILTER = [{ label: 'Aktif', value: 'true' }, { label: 'Nonaktif', value: 'false' }];
 
@@ -187,7 +187,7 @@ export const resources = {
     columns: [
       { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
       { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },
-      { key: 'phone', label: 'No. Telepon', width: 160 },
+      { key: 'phone', label: 'No. Telepon', width: 160, format: (v) => toLocalPhone(v) },
       { key: 'email', label: 'Email', minWidth: 180 },
       { key: 'tier.name', label: 'Tier', width: 100, type: 'tag', sortable: true, sortKey: 'tier' },
       { key: 'points', label: 'Poin', width: 100, type: 'number', sortable: true },
