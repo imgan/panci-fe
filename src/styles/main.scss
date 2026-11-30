@@ -68,3 +68,11 @@ html, body, #app {
 .el-form-item.image-field .el-form-item__error {
   display: none;
 }
+
+/* Tooltip info: keterangan panjang dipecah jadi beberapa baris (berlaku di semua menu) */
+.el-popper.is-dark {
+  max-width: 320px;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
+}

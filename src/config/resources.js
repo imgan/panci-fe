@@ -272,7 +272,7 @@ export const resources = {
       { key: 'name', label: 'Judul Halaman Detail', type: 'text', placeholder: 'Birthday Voucher', hint: 'Kosong = pakai Judul Benefit' },
       { key: 'headline', label: 'Headline', type: 'text', placeholder: 'Birthday Voucher: 10% up to 100K', hint: 'Di bawah gambar; kosong = pakai Judul Benefit' },
       { key: 'terms', label: 'Syarat & Ketentuan', type: 'textarea', full: true, tooltip: 'Tab T & C di halaman detail benefit' },
-      { key: 'imageUrl', label: 'Gambar', type: 'image', folder: 'benefits', hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9. Kosong = gambar bawaan aplikasi' },
+      { key: 'imageUrl', label: 'Gambar', type: 'image', folder: 'benefits', hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9.' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },

@@ -7,7 +7,7 @@ import http from '@/api/http';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
-import { date, datetime, num, rupiah } from '@/utils/format';
+import { date, datetime, num, rupiah, toLocalPhone } from '@/utils/format';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAuthStore();
@@ -105,7 +105,7 @@ const tierProgress = computed(() => {
           <div class="card">
             <el-descriptions :column="1" size="small">
               <el-descriptions-item label="Panggilan">{{ member.nickname ?? '-' }}</el-descriptions-item>
-              <el-descriptions-item label="No. Telepon">{{ member.phone }}</el-descriptions-item>
+              <el-descriptions-item label="No. Telepon">{{ toLocalPhone(member.phone) || "-" }}</el-descriptions-item>
               <el-descriptions-item label="Email">{{ member.email ?? '-' }}</el-descriptions-item>
               <el-descriptions-item label="Tgl Lahir">{{ date(member.birthDate) }}</el-descriptions-item>
               <el-descriptions-item label="Gender">{{ GENDER[member.gender] ?? '-' }}</el-descriptions-item>

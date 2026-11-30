@@ -61,7 +61,10 @@ const onSort = ({ prop, order }) => {
   // sortKey: nama field sort untuk BE bila berbeda dari key kolom (mis. tier.name -> tier)
   const col = res.value.columns.find((c) => c.key === prop);
   query.sort = order ? (col?.sortKey ?? prop) : undefined;
-  query.order = order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : undefined;
+  // Kolom bool (Status): ASC = Aktif dulu baru Nonaktif -> balik urutan (BE sort false < true)
+  const asc = col?.type === 'bool' ? 'desc' : 'asc';
+  const desc = col?.type === 'bool' ? 'asc' : 'desc';
+  query.order = order === 'ascending' ? asc : order === 'descending' ? desc : undefined;
   fetch();
 };
 
