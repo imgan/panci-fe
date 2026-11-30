@@ -60,6 +60,7 @@ const NOTIF_TYPES = [
   { label: 'Poin', value: 'POINTS', color: 'warning' },
   { label: 'Voucher', value: 'VOUCHER', color: 'primary' },
   { label: 'Promo', value: 'PROMO', color: 'danger' },
+  { label: 'Reward', value: 'REWARD', color: 'success' },
   { label: 'Keamanan', value: 'SECURITY', color: 'danger' },
   { label: 'Sistem', value: 'SYSTEM', color: 'info' },
 ];
