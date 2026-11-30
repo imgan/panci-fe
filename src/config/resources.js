@@ -658,6 +658,7 @@ export const resources = {
     icon: 'Bell',
     endpoint: 'notifications',
     columns: [
+      { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 200 },
       { key: 'body', label: 'Isi', minWidth: 260 },
       { key: 'type', label: 'Tipe', width: 110, type: 'enum', options: NOTIF_TYPES },
@@ -671,6 +672,15 @@ export const resources = {
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
       { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES, default: 'SYSTEM' },
       { key: 'memberId', label: 'Penerima', ...memberRel, placeholder: 'Kosong = broadcast ke semua member' },
+      {
+        key: 'imageUrl',
+        label: 'Gambar',
+        type: 'image',
+        folder: 'notifications',
+        full: true,
+        hint: 'Opsional. PNG / JPG / WEBP, maks. 2 MB, rasio 2:1 (mis. 1024×512)',
+        tooltip: 'Tampil sebagai gambar besar di push notification (OneSignal) dan di daftar notifikasi aplikasi',
+      },
     ],
   },
 
