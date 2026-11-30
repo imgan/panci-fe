@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 
-import { apiKeyApi, challengeApi, voucherApi } from '@/api';
+import { apiKeyApi, challengeApi, exportApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
 import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
@@ -39,6 +39,9 @@ const canDelete = computed(() => allowed('delete'));
 // Import Excel: resource dengan importable: true & permission create
 const canImport = computed(() => !!res.value.importable && allowed('create'));
 const importOpen = ref(false);
+// Export Excel: resource dengan exportable: true & permission export (data pribadi, dicatat di audit log)
+const canExport = computed(() => !!res.value.exportable && auth.can(props.resourceKey, 'export'));
+const exporting = ref(false);
 const { rows, loading, saving, serverErrors, query, meta, fetch, save, remove, getOne } = useCrud(res.value.endpoint);
 
 const formOpen = ref(false);
@@ -122,6 +125,37 @@ async function markUsed(row) {
   fetch();
 }
 
+// Download Excel sesuai search / filter / sort yang sedang aktif (semua halaman)
+async function exportExcel() {
+  exporting.value = true;
+  try {
+    const params = { search: query.search || undefined, sort: query.sort, order: query.order };
+    for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+    const blob = await exportApi.download(res.value.endpoint, params);
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${res.value.endpoint}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    // Response error berupa blob JSON
+    let message = err?.message ?? 'Gagal export data';
+    try {
+      if (err instanceof Blob) message = JSON.parse(await err.text()).message;
+    } catch {
+      /* bukan JSON */
+    }
+    ElMessage.error(message);
+  } finally {
+    exporting.value = false;
+  }
+}
+
 function openAdjust(row) {
   adjustMember.value = row;
   adjustOpen.value = true;
@@ -157,6 +191,7 @@ async function recalculate(row) {
         <p>{{ res.subtitle }}</p>
       </div>
       <div>
+        <el-button v-if="canExport" :icon="'Download'" :loading="exporting" @click="exportExcel">Export Excel</el-button>
         <el-button v-if="canImport" :icon="'Upload'" @click="importOpen = true">Import Excel</el-button>
         <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
       </div>

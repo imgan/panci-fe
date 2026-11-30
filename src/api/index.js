@@ -50,6 +50,11 @@ export const importApi = {
   upload: (endpoint, file) => http.post(`/${endpoint}/import`, file, { headers: { 'Content-Type': 'application/octet-stream' }, silent: true, timeout: 180000 }),
 };
 
+// Export Excel per resource: params = search / filter / sort tabel (tanpa pagination)
+export const exportApi = {
+  download: (endpoint, params) => http.get(`/${endpoint}/export`, { params, responseType: 'blob', silent: true, timeout: 180000 }),
+};
+
 export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
 
 export const rewardApi = {

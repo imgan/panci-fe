@@ -154,6 +154,7 @@ const AUDIT_ACTIONS = [
   { label: 'Lihat Key', value: 'REVEAL_KEY', color: 'danger' },
   { label: 'Hitung Ulang', value: 'RECALCULATE', color: 'warning' },
   { label: 'Import Excel', value: 'IMPORT', color: 'primary' },
+  { label: 'Export Excel', value: 'EXPORT', color: 'warning' },
   { label: 'Jalankan Job', value: 'RUN_JOB', color: 'warning' },
 ];
 const AUDIT_RESOURCES = [
@@ -184,6 +185,7 @@ export const resources = {
     endpoint: 'members',
     detailRoute: 'member-detail',
     importable: true, // tombol Import Excel (template + upload)
+    exportable: true, // tombol Export Excel (permission members.export)
     columns: [
       { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
       { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },
