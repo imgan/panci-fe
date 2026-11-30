@@ -238,7 +238,7 @@ defineExpose({ submit, reset, invalid });
             <el-input v-model="model[f.key]" placeholder="#91A9B9" clearable maxlength="7" style="width: 140px" />
             <small v-if="f.hint" class="muted">{{ f.hint }}</small>
           </div>
-          <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" />
+          <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" :aspect-ratio="f.aspectRatio" />
           <div v-else-if="f.type === 'images'" class="images-field">
             <div v-for="(_img, i) in model[f.key]" :key="i" class="images-item">
               <ImageUpload v-model="model[f.key][i]" :folder="f.folder" :hint="`Foto ${i + 1}`" />

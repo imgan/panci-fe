@@ -9,6 +9,7 @@ import { assetUrl } from '@/api/http';
 const props = defineProps({
   folder: { type: String, default: 'vouchers' },
   hint: { type: String, default: 'PNG / JPG / WEBP, maks. 2 MB' },
+  aspectRatio: { type: String, default: '16 / 9' },
 });
 const model = defineModel({ type: String, default: null });
 const input = ref();
@@ -29,6 +30,16 @@ async function onPick(e) {
   if (!file) return;
   if (!TYPES.includes(file.type)) return ElMessage.warning('Format gambar harus PNG, JPG, atau WEBP');
   if (file.size > MAX) return ElMessage.warning('Ukuran gambar maksimal 2 MB');
+  if (props.aspectRatio === '1 / 1') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const square = bitmap.width === bitmap.height;
+      bitmap.close();
+      if (!square) return ElMessage.warning('Ukuran gambar harus rasio 1:1 (persegi)');
+    } catch {
+      return ElMessage.warning('Gambar tidak dapat dibaca');
+    }
+  }
   uploading.value = true;
   try {
     const res = await uploadApi.image(file, props.folder);
@@ -59,7 +70,7 @@ async function copyLink() {
     <div v-else class="empty" @click="input.click()">
       <el-icon size="28"><UploadFilled /></el-icon>
       <span>Klik untuk upload gambar</span>
-      <small>{{ hint }}</small>
+          <small>{{ hint }}</small>
     </div>
 
     <!-- Pesan validasi tampil di antara kotak gambar & tombol upload (pesan bawaan form-item disembunyikan) -->
@@ -88,7 +99,7 @@ async function copyLink() {
 .empty {
   width: 100%;
   max-width: 420px;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: v-bind(aspectRatio);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--el-border-color);

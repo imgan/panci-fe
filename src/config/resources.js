@@ -19,7 +19,7 @@ const CHALLENGE_KINDS = [
 ];
 const isMain = (m) => m.kind !== 'SIDE';
 const challengeTarget = (type, v) => (type === 'SPEND' ? rupiah(v) : `${num(v)} ${{ OUTLETS: 'outlet', ITEM_QTY: 'item' }[type] ?? 'transaksi'}`);
-// Target lengkap: "Rp 1.000.000 · min. 2x datang" / "3 item · PNC01, kategori Pancake"
+// Target lengkap: "Rp 1.000.000 Â· min. 2x datang" / "3 item Â· PNC01, kategori Pancake"
 function challengeTargetFull(row) {
   const extra =
     row.type === 'ITEM_QTY'
@@ -28,9 +28,9 @@ function challengeTargetFull(row) {
         ? `min. ${row.minVisits}x datang`
         : '';
   const days = row.activeDays?.length ? usableDaysLabel(row.activeDays) : '';
-  return [challengeTarget(row.type, row.target), extra, row.dineInOnly && 'Dine In', days].filter(Boolean).join(' · ');
+  return [challengeTarget(row.type, row.target), extra, row.dineInOnly && 'Dine In', days].filter(Boolean).join(' Â· ');
 }
-const challengePeriod = (row) => `${fmtDate(row.startAt)} – ${fmtDate(row.endAt)}`;
+const challengePeriod = (row) => `${fmtDate(row.startAt)} â€“ ${fmtDate(row.endAt)}`;
 function challengeStatus(row) {
   const now = Date.now();
   if (!row.isActive) return { label: 'Nonaktif', color: 'info' };
@@ -39,7 +39,7 @@ function challengeStatus(row) {
   return { label: 'Berjalan', color: 'success' };
 }
 const challengeReward = (row) =>
-  [row.voucherTemplate?.title, row.rewardPoints > 0 && `+${num(row.rewardPoints)} poin`].filter(Boolean).join(' · ') || '-';
+  [row.voucherTemplate?.title, row.rewardPoints > 0 && `+${num(row.rewardPoints)} poin`].filter(Boolean).join(' Â· ') || '-';
 const REWARD_CATEGORIES = ['Makanan Gratis', 'Minuman', 'Kupon'].map((v) => ({ label: v, value: v }));
 const VOUCHER_CATEGORIES = ['Makanan Gratis', 'Minuman', 'Diskon Makanan', 'Minuman & Kopi', 'Cashback', 'Kupon'].map((v) => ({ label: v, value: v }));
 const VOUCHER_STATUS = [
@@ -61,6 +61,7 @@ const NOTIF_TYPES = [
   { label: 'Voucher', value: 'VOUCHER', color: 'primary' },
   { label: 'Promo', value: 'PROMO', color: 'danger' },
   { label: 'Reward', value: 'REWARD', color: 'success' },
+  { label: 'Rewards', value: 'REWARDS', color: 'success' },
   { label: 'Keamanan', value: 'SECURITY', color: 'danger' },
   { label: 'Sistem', value: 'SYSTEM', color: 'info' },
 ];
@@ -87,7 +88,7 @@ const httpStatusBadge = (v) => ({ label: String(v), color: v >= 500 ? 'danger' :
 
 const ESB_TRX_STATUS = [{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
 const isType = (...types) => (m) => types.includes(m.voucherType);
-// Master voucher: Masa Berlaku ↔ Mulai Berlaku / Batas Akhir saling mengisi (mis. 30 hari dari 1 Nov → 1 Des)
+// Master voucher: Masa Berlaku â†” Mulai Berlaku / Batas Akhir saling mengisi (mis. 30 hari dari 1 Nov â†’ 1 Des)
 const syncUntilFromDays = (m) => {
   if (m.validFrom && m.validDays > 0) m.validUntil = dayjs(m.validFrom).add(m.validDays, 'day').format('YYYY-MM-DD');
 };
@@ -108,7 +109,7 @@ const segmentInfo = (row) => {
     return {
       ...VOUCHER_SEGMENTS[1],
       icon: 'C',
-      title: `Comeback Voucher · ≥ ${days} hari`,
+      title: `Comeback Voucher Â· â‰¥ ${days} hari`,
       rule: `Terbit otomatis ke member aktif yang tidak bertransaksi ${days} hari atau lebih (dicek setiap hari 00:05 WIB), dihitung dari transaksi terakhir (atau tanggal registrasi bila belum pernah transaksi). Hanya sekali per periode: hitungan diulang setelah voucher terpakai; bila voucher expired tanpa terpakai, member harus bertransaksi dulu agar hitungan dimulai lagi.`,
     };
   }
@@ -134,9 +135,9 @@ function usableDaysLabel(days) {
   if (list.join() === '6,7') return 'Weekend';
   return list.map((d) => DAY_NAMES[d]?.slice(0, 3)).join(', ');
 }
-// Periode master voucher: "1 Nov 2026 – 30 Nov 2026" / "s/d 30 Nov 2026" / "-"
+// Periode master voucher: "1 Nov 2026 â€“ 30 Nov 2026" / "s/d 30 Nov 2026" / "-"
 function voucherPeriod(row) {
-  if (row.validFrom && row.validUntil) return `${fmtDate(row.validFrom)} – ${fmtDate(row.validUntil)}`;
+  if (row.validFrom && row.validUntil) return `${fmtDate(row.validFrom)} â€“ ${fmtDate(row.validUntil)}`;
   if (row.validFrom) return `Mulai ${fmtDate(row.validFrom)}`;
   if (row.validUntil) return `s/d ${fmtDate(row.validUntil)}`;
   return '-';
@@ -312,8 +313,8 @@ export const resources = {
       { key: 'cityId', label: 'Kota', ...cityRel, tooltip: 'Tab kota di halaman Dine aplikasi' },
       { key: 'floor', label: 'Lantai', type: 'text', placeholder: 'GF / Level 5 / West Mall, Level 3A' },
       { key: 'unit', label: 'Unit', type: 'text', placeholder: 'Unit 37-38' },
-      { key: 'imageUrl', label: 'Foto Outlet', type: 'image', folder: 'merchants', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, landscape ±370×150', tooltip: 'Foto pertama carousel di halaman Dine' },
-      { key: 'images', label: 'Foto Tambahan (carousel)', type: 'images', folder: 'merchants', max: 8, tooltip: 'Tampil setelah Foto Outlet, urut dari atas; idealnya total 3–5 foto' },
+      { key: 'imageUrl', label: 'Foto Outlet', type: 'image', folder: 'merchants', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, landscape Â±370Ã—150', tooltip: 'Foto pertama carousel di halaman Dine' },
+      { key: 'images', label: 'Foto Tambahan (carousel)', type: 'images', folder: 'merchants', max: 8, tooltip: 'Tampil setelah Foto Outlet, urut dari atas; idealnya total 3â€“5 foto' },
       { key: 'address', label: 'Alamat', type: 'textarea', required: true, full: true },
       { key: 'openHours', label: 'Jam Buka', type: 'text', placeholder: '10:00 - 22:00' },
       { key: 'phone', label: 'Telepon', type: 'text', placeholder: '021-1234567' },
@@ -595,7 +596,7 @@ export const resources = {
         sortable: true,
         progress: (row) => ({
           percent: row.challenge?.target ? Math.min(100, Math.floor((row.progress / row.challenge.target) * 100)) : 0,
-          text: `${challengeTarget(row.challenge?.type, row.progress)} / ${challengeTarget(row.challenge?.type, row.challenge?.target)}${row.challenge?.minVisits ? ` · ${row.visits}/${row.challenge.minVisits}x datang` : ''}`,
+          text: `${challengeTarget(row.challenge?.type, row.progress)} / ${challengeTarget(row.challenge?.type, row.challenge?.target)}${row.challenge?.minVisits ? ` Â· ${row.visits}/${row.challenge.minVisits}x datang` : ''}`,
         }),
       },
       {
@@ -606,7 +607,7 @@ export const resources = {
         badge: (v, row) => (v ? { label: 'Selesai', color: 'success' } : new Date(row.challenge?.endAt) < Date.now() ? { label: 'Tidak tercapai', color: 'info' } : { label: 'Berjalan', color: 'warning' }),
       },
       { key: 'completedAt', label: 'Selesai Pada', width: 170, type: 'datetime', empty: '-', sortable: true },
-      { key: 'pointsAwarded', label: 'Hadiah', minWidth: 190, format: (_v, row) => [row.voucher?.code && `Voucher ${row.voucher.code}`, row.pointsAwarded > 0 && `+${num(row.pointsAwarded)} poin`].filter(Boolean).join(' · ') || '-' },
+      { key: 'pointsAwarded', label: 'Hadiah', minWidth: 190, format: (_v, row) => [row.voucher?.code && `Voucher ${row.voucher.code}`, row.pointsAwarded > 0 && `+${num(row.pointsAwarded)} poin`].filter(Boolean).join(' Â· ') || '-' },
       { key: 'updatedAt', label: 'Update Terakhir', width: 170, type: 'datetime', sortable: true },
     ],
     filters: [
@@ -672,6 +673,16 @@ export const resources = {
     filters: [{ key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
+      {
+        key: 'imageUrl',
+        label: 'Gambar',
+        type: 'image',
+        folder: 'notifications',
+        aspectRatio: '1 / 1',
+        full: true,
+        hint: 'Opsional. PNG / JPG / WEBP, maks. 2 MB, rasio 1:1 (persegi)',
+        tooltip: 'Tampil sebagai gambar besar di push notification (OneSignal) dan di daftar notifikasi aplikasi',
+      },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
       { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES, default: 'SYSTEM' },
       // Boleh pilih banyak member (satu notifikasi per member)
@@ -683,15 +694,6 @@ export const resources = {
         createOnly: true,
         placeholder: 'Kosong = broadcast ke semua member',
         tooltip: 'Pilih satu atau beberapa member (maks. 500). Kosongkan untuk broadcast ke semua member.',
-      },
-      {
-        key: 'imageUrl',
-        label: 'Gambar',
-        type: 'image',
-        folder: 'notifications',
-        full: true,
-        hint: 'Opsional. PNG / JPG / WEBP, maks. 2 MB, rasio 2:1 (mis. 1024×512)',
-        tooltip: 'Tampil sebagai gambar besar di push notification (OneSignal) dan di daftar notifikasi aplikasi',
       },
     ],
   },
@@ -809,7 +811,7 @@ export const resources = {
     endpoint: 'api-keys',
     columns: [
       { key: 'name', label: 'Nama', minWidth: 200 },
-      { key: 'keyPrefix', label: 'Key', width: 160, format: (v) => v + '••••••••' },
+      { key: 'keyPrefix', label: 'Key', width: 160, format: (v) => v + 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢' },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
       { key: 'lastUsedAt', label: 'Terakhir Dipakai', width: 170, type: 'datetime', sortable: true },
       { key: 'regeneratedAt', label: 'Regenerate Terakhir', width: 170, type: 'datetime' },
