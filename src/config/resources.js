@@ -657,6 +657,8 @@ export const resources = {
     subtitle: 'Kirim notifikasi ke member atau broadcast',
     icon: 'Bell',
     endpoint: 'notifications',
+    // Notifikasi yang sudah terkirim (push) tidak bisa diedit; hapus lalu kirim ulang bila perlu
+    noEdit: true,
     columns: [
       { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 200 },
@@ -671,7 +673,16 @@ export const resources = {
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
       { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES, default: 'SYSTEM' },
-      { key: 'memberId', label: 'Penerima', ...memberRel, placeholder: 'Kosong = broadcast ke semua member' },
+      // Boleh pilih banyak member (satu notifikasi per member)
+      {
+        key: 'memberIds',
+        label: 'Penerima',
+        ...memberRel,
+        multiple: true,
+        createOnly: true,
+        placeholder: 'Kosong = broadcast ke semua member',
+        tooltip: 'Pilih satu atau beberapa member (maks. 500). Kosongkan untuk broadcast ke semua member.',
+      },
       {
         key: 'imageUrl',
         label: 'Gambar',

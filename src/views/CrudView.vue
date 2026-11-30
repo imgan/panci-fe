@@ -33,7 +33,7 @@ const colMinWidth = (c) => (c.width ? undefined : Math.max(c.minWidth ?? 0, head
 // Tombol aksi mengikuti permission role untuk resource ini
 const allowed = (action) => !res.value.readOnly && auth.can(props.resourceKey, action);
 const canCreate = computed(() => !res.value.noCreate && allowed('create'));
-const canUpdate = computed(() => allowed('update'));
+const canUpdate = computed(() => !res.value.noEdit && allowed('update'));
 const canReveal = computed(() => props.resourceKey === 'api-keys' && auth.can('api-keys', 'reveal'));
 const canDelete = computed(() => allowed('delete'));
 // Import Excel: resource dengan importable: true & permission create

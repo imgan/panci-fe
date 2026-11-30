@@ -33,7 +33,14 @@ export function useCrud(endpoint) {
     try {
       const res = id ? await api.update(id, payload) : await api.create(payload);
       const delivery = endpoint === 'notifications' && !id ? res.data?.pushDelivery : null;
-      if (delivery?.status === 'failed') {
+      if (delivery?.total != null) {
+        // Banyak penerima: ringkasan push per member
+        const names = (delivery.failures ?? []).slice(0, 5).map((f) => f.name ?? `#${f.memberId}`).join(', ');
+        const more = delivery.failures?.length > 5 ? ` +${delivery.failures.length - 5} lainnya` : '';
+        const text = `Notifikasi tersimpan untuk ${delivery.total} member. Push terkirim ke ${delivery.accepted} member`;
+        if (delivery.status === 'accepted') ElMessage.success(text);
+        else ElMessage({ type: 'warning', duration: 8000, message: `${text}, tidak terkirim ke ${delivery.total - delivery.accepted} member (${names}${more})` });
+      } else if (delivery?.status === 'failed') {
         ElMessage.warning(`Notifikasi in-app tersimpan, tetapi push gagal: ${delivery.reason}`);
       } else if (delivery?.status === 'skipped') {
         ElMessage.warning(`Notifikasi in-app tersimpan, push tidak dikirim: ${delivery.reason}`);
