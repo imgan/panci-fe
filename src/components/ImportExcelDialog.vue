@@ -95,7 +95,9 @@ async function submit() {
   errors.value = [];
   try {
     const res = await importApi.upload(props.endpoint, file.value);
-    ElMessage.success(res.message);
+    // Import voucher member: push notification dikirim ke member di latar belakang
+    const pushed = res.data?.pushQueued;
+    ElMessage.success(pushed ? `${res.message}. Push notification sedang dikirim ke ${pushed} voucher member.` : res.message);
     emit('saved', res.data);
     emit('update:modelValue', false);
   } catch (err) {
