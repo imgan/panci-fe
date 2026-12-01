@@ -32,8 +32,12 @@ export function useCrud(endpoint) {
     serverErrors.value = [];
     try {
       const res = id ? await api.update(id, payload) : await api.create(payload);
-      const delivery = endpoint === 'notifications' && !id ? res.data?.pushDelivery : null;
-      if (delivery?.total != null) {
+      // Status push OneSignal: tambah notifikasi & terbitkan voucher member (push dengan gambar master voucher)
+      const delivery = ['notifications', 'vouchers'].includes(endpoint) && !id ? res.data?.pushDelivery : null;
+      const saved = endpoint === 'vouchers' ? 'Voucher terbit & notifikasi in-app tersimpan' : 'Notifikasi in-app tersimpan';
+      if (endpoint === 'vouchers' && delivery?.status === 'accepted') {
+        ElMessage.success('Voucher terbit, push notification terkirim ke member');
+      } else if (delivery?.total != null) {
         // Banyak penerima: ringkasan push per member
         const names = (delivery.failures ?? []).slice(0, 5).map((f) => f.name ?? `#${f.memberId}`).join(', ');
         const more = delivery.failures?.length > 5 ? ` +${delivery.failures.length - 5} lainnya` : '';
@@ -41,9 +45,9 @@ export function useCrud(endpoint) {
         if (delivery.status === 'accepted') ElMessage.success(text);
         else ElMessage({ type: 'warning', duration: 8000, message: `${text}, tidak terkirim ke ${delivery.total - delivery.accepted} member (${names}${more})` });
       } else if (delivery?.status === 'failed') {
-        ElMessage.warning(`Notifikasi in-app tersimpan, tetapi push gagal: ${delivery.reason}`);
+        ElMessage.warning(`${saved}, tetapi push gagal: ${delivery.reason}`);
       } else if (delivery?.status === 'skipped') {
-        ElMessage.warning(`Notifikasi in-app tersimpan, push tidak dikirim: ${delivery.reason}`);
+        ElMessage.warning(`${saved}, push tidak dikirim: ${delivery.reason}`);
       } else {
         ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
       }
