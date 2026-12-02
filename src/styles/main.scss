@@ -76,3 +76,8 @@ html, body, #app {
   white-space: normal;
   word-break: break-word;
 }
+
+// Kolom Aksi tabel CRUD: rata kiri agar posisi tombol seragam, digeser sedikit ke tengah
+.el-table .col-actions .cell {
+  padding-left: 28px;
+}

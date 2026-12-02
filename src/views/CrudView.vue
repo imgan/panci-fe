@@ -234,7 +234,7 @@ async function recalculate(row) {
         >
           <template #default="{ row }"><CellValue :row="row" :col="c" /></template>
         </el-table-column>
-        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : 90" align="center">
+        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : 90" align="left" class-name="col-actions" label-class-name="col-actions">
           <template #default="{ row }">
             <el-tooltip content="Detail"><el-button :icon="'View'" circle size="small" @click="openDetail(row)" /></el-tooltip>
             <el-tag v-if="row.isSystem" size="small" type="info" style="margin-left: 6px">Terkunci</el-tag>
