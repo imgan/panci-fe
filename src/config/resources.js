@@ -271,7 +271,7 @@ export const resources = {
     fields: [
       { key: 'tierId', label: 'Tier', type: 'relation', endpoint: 'tiers', labelKey: 'name', required: true },
       { key: 'title', label: 'Judul Benefit', type: 'text', required: true, placeholder: 'Birthday Voucher 10%', tooltip: 'Teks chip benefit di aplikasi' },
-      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
+      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 1, default: 1 },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, tooltip: 'Tab DESCRIPTION di halaman detail benefit' },
       { key: 'name', label: 'Judul Halaman Detail', type: 'text', placeholder: 'Birthday Voucher', hint: 'Kosong = pakai Judul Benefit' },
       { key: 'headline', label: 'Headline', type: 'text', placeholder: 'Birthday Voucher: 10% up to 100K', hint: 'Di bawah gambar; kosong = pakai Judul Benefit' },
@@ -341,7 +341,7 @@ export const resources = {
     filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
     fields: [
       { key: 'name', label: 'Nama Kota', type: 'text', required: true, placeholder: 'Jakarta' },
-      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 0, default: 0 },
+      { key: 'sortOrder', label: 'Urutan Tampil', type: 'number', min: 1, default: 1 },
       { key: 'menuUrl', label: 'Link Menu (https)', type: 'text', full: true, placeholder: 'https://pancious.com/menu/jakarta.pdf', tooltip: 'PDF atau halaman web menu kota ini; kosong = kota tidak tampil di daftar Menu aplikasi' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
@@ -648,7 +648,7 @@ export const resources = {
       { key: 'imageUrl', label: 'Banner', type: 'image', folder: 'promotions', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9' },
       { key: 'startAt', label: 'Mulai Tayang', type: 'date', placeholder: 'Kosong = langsung tayang' },
       { key: 'endAt', label: 'Berakhir', type: 'date', placeholder: 'Kosong = tanpa batas' },
-      { key: 'sortOrder', label: 'Urutan (kecil tampil di atas)', type: 'number', default: 0, step: 1 },
+      { key: 'sortOrder', label: 'Urutan (mulai dari 1)', type: 'number', min: 1, default: 1, step: 1 },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, rows: 6 },
     ],
