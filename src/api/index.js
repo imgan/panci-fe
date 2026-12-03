@@ -14,6 +14,10 @@ export const authApi = {
   login: (email, password) => http.post('/auth/login', { email, password }, { silent: true }),
   me: () => http.get('/auth/me'),
   changePassword: (data) => http.put('/auth/password', data),
+  // Lupa password (tanpa login): minta link via email, cek link, set password baru
+  forgotPassword: (email) => http.post('/auth/password/forgot', { email }, { silent: true }),
+  resetInfo: (token) => http.get(`/auth/password/reset/${encodeURIComponent(token)}`, { silent: true }),
+  resetPassword: (data) => http.post('/auth/password/reset', data, { silent: true }),
 };
 
 export const dashboardApi = {

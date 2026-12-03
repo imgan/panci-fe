@@ -150,6 +150,8 @@ const AUDIT_ACTIONS = [
   { label: 'Login', value: 'LOGIN', color: 'info' },
   { label: 'Login Gagal', value: 'LOGIN_FAILED', color: 'danger' },
   { label: 'Ganti Password', value: 'CHANGE_PASSWORD', color: 'warning' },
+  { label: 'Lupa Password', value: 'FORGOT_PASSWORD', color: 'info' },
+  { label: 'Reset Password', value: 'RESET_PASSWORD', color: 'warning' },
   { label: 'Sesuaikan Poin', value: 'ADJUST_POINTS', color: 'warning' },
   { label: 'Tandai Terpakai', value: 'MARK_USED', color: 'success' },
   { label: 'Regenerate Key', value: 'REGENERATE_KEY', color: 'warning' },

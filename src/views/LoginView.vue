@@ -55,6 +55,9 @@ async function submit() {
         <el-form-item label="Password" prop="password">
           <el-input v-model="form.password" type="password" show-password placeholder="••••••••" :prefix-icon="'Lock'" autocomplete="current-password" />
         </el-form-item>
+        <div class="forgot">
+          <router-link :to="{ name: 'forgot-password', query: form.email ? { email: form.email } : {} }">Lupa password?</router-link>
+        </div>
         <el-button type="primary" native-type="submit" :loading="loading" :disabled="invalid" style="width: 100%">Masuk</el-button>
       </el-form>
     </div>
@@ -79,6 +82,13 @@ async function submit() {
   box-shadow: 0 20px 40px rgba(163, 57, 0, 0.08);
   h1 { margin: 24px 0 4px; font-size: 24px; letter-spacing: -0.02em; }
   p { margin: 0 0 20px; }
+}
+.forgot {
+  margin: -8px 0 18px;
+  text-align: right;
+  font-size: 13px;
+  a { color: var(--el-color-primary); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
 }
 .brand {
   display: flex;
