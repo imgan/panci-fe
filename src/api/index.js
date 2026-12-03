@@ -55,6 +55,13 @@ export const exportApi = {
   download: (endpoint, params) => http.get(`/${endpoint}/export`, { params, responseType: 'blob', silent: true, timeout: 180000 }),
 };
 
+// Laporan CMS (params = filter laporan); export = file Excel
+export const reportApi = {
+  options: () => http.get('/reports/options'),
+  get: (type, params) => http.get(`/reports/${type}`, { params, timeout: 60000 }),
+  export: (type, params) => http.get(`/reports/${type}/export`, { params, responseType: 'blob', silent: true, timeout: 180000 }),
+};
+
 export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
 
 export const rewardApi = {

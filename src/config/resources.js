@@ -790,6 +790,13 @@ export const resources = {
     ],
   },
 
+  reports: {
+    title: 'Laporan',
+    subtitle: 'Penjualan per outlet & menu, voucher terpakai per member, progres challenge & voucher di-claim',
+    icon: 'Histogram',
+    view: () => import('@/views/ReportsView.vue'),
+  },
+
   configuration: {
     title: 'Konfigurasi',
     subtitle: 'Konversi poin & aturan voucher ulang tahun',
@@ -893,6 +900,7 @@ export const menuGroups = [
   { title: 'Member', items: ['members', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
+  { title: 'Laporan', items: ['reports'] },
   { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['configuration', 'admins', 'roles', 'audit-logs'] },
 ];
