@@ -188,7 +188,7 @@ export const resources = {
     icon: 'User',
     endpoint: 'members',
     detailRoute: 'member-detail',
-    importable: true, // tombol Import Excel (template + upload)
+    importable: false, // tombol Import Excel disembunyikan sementara (endpoint import BE tetap ada); true = tampilkan lagi
     exportable: true, // tombol Export Excel (permission members.export)
     columns: [
       { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
