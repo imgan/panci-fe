@@ -61,9 +61,16 @@ const NOTIF_TYPES = [
   { label: 'Voucher', value: 'VOUCHER', color: 'primary' },
   { label: 'Promo', value: 'PROMO', color: 'danger' },
   { label: 'Reward', value: 'REWARD', color: 'success' },
-  { label: 'Rewards', value: 'REWARDS', color: 'success' },
+  { label: 'Reward', value: 'REWARDS', color: 'success', hidden: true },
   { label: 'Keamanan', value: 'SECURITY', color: 'danger' },
   { label: 'Sistem', value: 'SYSTEM', color: 'info' },
+];
+// Opsi form & filter: REWARDS (duplikat REWARD dari data lama) disembunyikan
+const NOTIF_TYPE_OPTIONS = NOTIF_TYPES.filter((t) => !t.hidden);
+// Sistem POS pengirim transaksi (dipilih per API key)
+const POS_SYSTEMS = [
+  { label: 'ESB', value: 'ESB', color: 'primary' },
+  { label: 'BPOS', value: 'BPOS', color: 'success' },
 ];
 const ESB_VOUCHER_TYPES = [
   { label: 'Free Item', value: 'ITEM', color: 'success' },
@@ -292,12 +299,9 @@ export const resources = {
       { key: 'imageUrl', label: 'Foto', width: 96, type: 'image' },
       { key: 'code', label: 'Kode', width: 90 },
       { key: 'name', label: 'Nama', minWidth: 200 },
-      { key: 'category', label: 'Kategori', minWidth: 180 },
       { key: 'brand.name', label: 'Brand', width: 130, empty: '-' },
       { key: 'city.name', label: 'Kota', width: 130, empty: '-' },
-      { key: 'area', label: 'Area', width: 140 },
-      { key: 'rating', label: 'Rating', width: 90, sortable: true },
-      { key: 'pointMultiplier', label: 'Multiplier', width: 100, format: (v) => `${v}x` },
+      { key: 'mapsUrl', label: 'Google Maps', width: 120, format: (v) => (v ? 'Ada' : '-') },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
     ],
     filters: [
@@ -309,21 +313,21 @@ export const resources = {
       { key: 'code', label: 'Kode', type: 'text', required: true, placeholder: 'Sama dengan kode outlet di POS ESB' },
       { key: 'name', label: 'Nama', type: 'text', required: true },
       { key: 'displayName', label: 'Nama Tampil di Aplikasi', type: 'text', placeholder: 'Pancious - Central Park Mall', tooltip: 'Nama lengkap di kartu Dine aplikasi; kosong = pakai Nama' },
-      { key: 'area', label: 'Area', type: 'text', required: true },
-      { key: 'category', label: 'Kategori', type: 'text', required: true },
       { key: 'brandId', label: 'Brand', ...brandRel, required: true },
       { key: 'cityId', label: 'Kota', ...cityRel, tooltip: 'Tab kota di halaman Dine aplikasi' },
-      { key: 'floor', label: 'Lantai', type: 'text', placeholder: 'GF / Level 5 / West Mall, Level 3A' },
-      { key: 'unit', label: 'Unit', type: 'text', placeholder: 'Unit 37-38' },
       { key: 'imageUrl', label: 'Foto Outlet', type: 'image', folder: 'merchants', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, landscape ±370×150', tooltip: 'Foto pertama carousel di halaman Dine' },
       { key: 'images', label: 'Foto Tambahan (carousel)', type: 'images', folder: 'merchants', max: 8, tooltip: 'Tampil setelah Foto Outlet, urut dari atas; idealnya total 3–5 foto' },
       { key: 'address', label: 'Alamat', type: 'textarea', required: true, full: true },
       { key: 'openHours', label: 'Jam Buka', type: 'text', placeholder: '10:00 - 22:00' },
       { key: 'phone', label: 'Telepon', type: 'text', placeholder: '021-1234567' },
-      { key: 'latitude', label: 'Latitude', type: 'number', min: -90, max: 90, step: 0.000001, precision: 6, placeholder: 'Mis. -6.200000' },
-      { key: 'longitude', label: 'Longitude', type: 'number', min: -180, max: 180, step: 0.000001, precision: 6, placeholder: 'Mis. 106.816666' },
-      { key: 'rating', label: 'Rating', type: 'number', min: 0, max: 5, step: 0.1, precision: 1, placeholder: '0.0', emptyValue: 0 },
-      { key: 'pointMultiplier', label: 'Multiplier Poin', type: 'number', min: 1, max: 10, placeholder: '1', emptyValue: 1 },
+      {
+        key: 'mapsUrl',
+        label: 'Link Google Maps',
+        type: 'text',
+        full: true,
+        placeholder: 'https://maps.app.goo.gl/... atau https://www.google.com/maps/place/...',
+        tooltip: 'Buka outlet di Google Maps → Bagikan → Salin link. Koordinat untuk jarak outlet di aplikasi diambil otomatis dari link ini',
+      },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },
@@ -672,7 +676,7 @@ export const resources = {
       { key: 'isRead', label: 'Dibaca', width: 90, type: 'bool', trueLabel: 'Ya', falseLabel: 'Belum' },
       { key: 'createdAt', label: 'Dikirim', width: 170, type: 'datetime', sortable: true },
     ],
-    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
+    filters: [{ key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPE_OPTIONS }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true },
       {
@@ -686,7 +690,7 @@ export const resources = {
         tooltip: 'Tampil sebagai gambar besar di push notification (OneSignal) dan di daftar notifikasi aplikasi',
       },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
-      { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPES, default: 'SYSTEM' },
+      { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPE_OPTIONS, default: 'SYSTEM' },
       // Boleh pilih banyak member (satu notifikasi per member)
       {
         key: 'memberIds',
@@ -736,13 +740,14 @@ export const resources = {
   },
 
   'esb-transactions': {
-    title: 'Transaksi ESB',
-    subtitle: 'Log transaksi masuk dari ESB POS (Post Transaction) & hasil proses poin',
+    title: 'Transaksi POS',
+    subtitle: 'Log transaksi masuk dari POS ESB & BPOS (Post Transaction) & hasil proses poin',
     icon: 'Connection',
     endpoint: 'esb-transactions',
     readOnly: true,
     columns: [
       { key: 'createdAt', label: 'Diterima', width: 170, type: 'datetime', sortable: true },
+      { key: 'posSystem', label: 'ESB / BPOS', width: 110, type: 'enum', options: POS_SYSTEMS },
       { key: 'salesNo', label: 'Sales No', width: 180 },
       { key: 'transNo', label: 'Bill No', width: 170 },
       { key: 'statusId', label: 'Status POS', width: 110, type: 'enum', options: ESB_TRX_STATUS },
@@ -755,6 +760,7 @@ export const resources = {
       { key: 'referenceNumber', label: 'Reference Number', minWidth: 300 },
     ],
     filters: [
+      { key: 'posSystem', label: 'ESB / BPOS', type: 'select', options: POS_SYSTEMS },
       { key: 'processStatus', label: 'Hasil', type: 'select', options: ESB_STATUS },
       { key: 'statusId', label: 'Status POS', type: 'select', options: ESB_TRX_STATUS },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, preload: false },
@@ -815,12 +821,13 @@ export const resources = {
 
   'api-keys': {
     title: 'API Key',
-    subtitle: 'Key untuk sistem eksternal (ESB POS), dikirim di header mid-client-key',
+    subtitle: 'Key untuk sistem POS eksternal (ESB / BPOS), dikirim di header mid-client-key',
     icon: 'Key',
     endpoint: 'api-keys',
     columns: [
       { key: 'name', label: 'Nama', minWidth: 200 },
       { key: 'keyPrefix', label: 'Key', width: 160, format: (v) => v + '••••••••' },
+      { key: 'posSystem', label: 'Sistem POS', width: 120, type: 'enum', options: POS_SYSTEMS },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
       { key: 'lastUsedAt', label: 'Terakhir Dipakai', width: 170, type: 'datetime', sortable: true },
       { key: 'regeneratedAt', label: 'Regenerate Terakhir', width: 170, type: 'datetime' },
@@ -829,6 +836,7 @@ export const resources = {
     filters: [{ key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER }],
     fields: [
       { key: 'name', label: 'Nama', type: 'text', required: true, full: true, placeholder: 'mis. ESB POS Production' },
+      { key: 'posSystem', label: 'Sistem POS', type: 'select', options: POS_SYSTEMS, default: 'ESB', required: true, tooltip: 'Transaksi yang masuk dengan key ini tercatat sebagai ESB atau BPOS di menu Transaksi POS' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
     ],
   },

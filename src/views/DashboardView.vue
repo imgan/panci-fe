@@ -176,7 +176,7 @@ const periodText = computed(() => {
         <div class="card" style="margin-bottom: 16px">
           <div class="section-title">
             <h3>Omset {{ grainLabel }}</h3>
-            <RouterLink to="/esb-transactions">Transaksi ESB</RouterLink>
+            <RouterLink to="/esb-transactions">Transaksi POS</RouterLink>
           </div>
           <TimeSeriesChart :labels="axisLabels" :tooltip-labels="tipLabels" :series="salesSeries" :format="rupiah" :axis-format="compact" total-label="Total omset" :height="300" />
         </div>
