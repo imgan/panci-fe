@@ -12,9 +12,13 @@ const props = defineProps({
   aspectRatio: { type: String, default: '16 / 9' },
 });
 const model = defineModel({ type: String, default: null });
+// dims: dimensi asli gambar terpasang (px) untuk tooltip di label form, null bila belum ada / gagal dimuat
+const emit = defineEmits(['dims']);
 const input = ref();
 const uploading = ref(false);
 const broken = ref(false);
+watch(model, () => emit('dims', null));
+const onLoad = (e) => emit('dims', { w: e.target.naturalWidth, h: e.target.naturalHeight });
 
 // Re-validasi field form (mis. 'Wajib Diisi') setiap gambar diupload / dihapus
 const { formItem } = useFormItem();
@@ -64,7 +68,7 @@ async function copyLink() {
 <template>
   <div class="image-upload" :class="{ invalid }">
     <div v-if="model" class="preview">
-      <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @error="broken = true" />
+      <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @load="onLoad" @error="broken = true" />
       <div v-else class="broken"><el-icon><Picture /></el-icon><span>Gambar tidak bisa dimuat</span></div>
     </div>
     <div v-else class="empty" @click="input.click()">

@@ -23,6 +23,8 @@ const formRef = ref();
 // password manager browser tidak menganggap form ini form login sehingga tidak
 // meng-autofill email/password CMS (email autofill sempat masuk ke field tag).
 const shownPassword = reactive({});
+// Dimensi gambar terpasang per field image (dari ImageUpload), untuk tooltip label
+const imageDims = reactive({});
 const model = reactive({});
 const isEdit = computed(() => !!props.record);
 // createOnly = hanya saat tambah, editOnly = hanya saat edit
@@ -162,10 +164,18 @@ defineExpose({ submit, reset, invalid });
       <el-col v-for="f in visibleFields" :key="f.key" :span="f.full || ['textarea', 'benefits', 'permissions', 'image', 'images'].includes(f.type) ? 24 : 12" :xs="24">
         <el-form-item :label="fieldLabel(f)" :prop="f.key" :error="serverError(f.key)" :class="{ 'image-field': f.type === 'image' }">
           <!-- tooltip: keterangan panjang ditaruh di ikon info, bukan placeholder (biar tidak terpotong) -->
-          <template v-if="f.tooltip" #label>
+          <!-- Field gambar: tooltip juga memuat hint format/ukuran & dimensi gambar terpasang -->
+          <template v-if="f.tooltip || (f.type === 'image' && f.hint)" #label>
             <span class="label-tip">
               {{ fieldLabel(f) }}
-              <el-tooltip :content="f.tooltip" placement="top">
+              <el-tooltip placement="top">
+                <template #content>
+                  <div v-if="f.tooltip">{{ f.tooltip }}</div>
+                  <template v-if="f.type === 'image'">
+                    <div v-if="f.hint">{{ f.hint }}</div>
+                    <div v-if="imageDims[f.key]">Gambar saat ini: {{ imageDims[f.key].w }} × {{ imageDims[f.key].h }} px</div>
+                  </template>
+                </template>
                 <el-icon class="tip-icon"><InfoFilled /></el-icon>
               </el-tooltip>
             </span>
@@ -238,7 +248,7 @@ defineExpose({ submit, reset, invalid });
             <el-input v-model="model[f.key]" placeholder="#91A9B9" clearable maxlength="7" style="width: 140px" />
             <small v-if="f.hint" class="muted">{{ f.hint }}</small>
           </div>
-          <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" :aspect-ratio="f.aspectRatio" />
+          <ImageUpload v-else-if="f.type === 'image'" v-model="model[f.key]" :folder="f.folder" :hint="f.hint" :aspect-ratio="f.aspectRatio" @dims="imageDims[f.key] = $event" />
           <div v-else-if="f.type === 'images'" class="images-field">
             <div v-for="(_img, i) in model[f.key]" :key="i" class="images-item">
               <ImageUpload v-model="model[f.key][i]" :folder="f.folder" :hint="`Foto ${i + 1}`" />

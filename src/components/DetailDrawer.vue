@@ -152,7 +152,7 @@ const changeRows = computed(() => {
     <template v-if="record">
       <el-descriptions :column="1" border>
         <el-descriptions-item v-for="c in columns" :key="c.key" :label="c.label">
-          <CellValue :row="record" :col="c" />
+          <CellValue :row="record" :col="c" preview />
         </el-descriptions-item>
         <el-descriptions-item v-for="[k, v] in extra" :key="k" :label="label(k)">{{ fmtExtra(k, v) }}</el-descriptions-item>
       </el-descriptions>

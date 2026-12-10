@@ -1,19 +1,29 @@
 <!-- Render nilai sel tabel/detail sesuai tipe kolom -->
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { assetUrl } from '@/api/http';
 import noImage from '@/assets/no-image.svg';
 import * as f from '@/utils/format';
 
-const props = defineProps({ row: { type: Object, required: true }, col: { type: Object, required: true } });
+// preview: gambar bisa diklik (ikon mata) untuk dibuka fullscreen — dipakai di drawer detail
+const props = defineProps({ row: { type: Object, required: true }, col: { type: Object, required: true }, preview: Boolean });
 
 const value = computed(() => f.getPath(props.row, props.col.key));
+const viewer = ref(false);
+const broken = ref(false);
 const option = computed(() => props.col.options?.find((o) => o.value === value.value));
 </script>
 
 <template>
   <template v-if="col.format">{{ col.format(value, row) }}</template>
+  <template v-else-if="col.type === 'image' && preview && value && !broken">
+    <button type="button" class="thumb-preview" title="Lihat gambar" @click="viewer = true">
+      <img :src="assetUrl(value)" alt="" class="thumb lg" @error="broken = true" />
+      <span class="thumb-eye"><el-icon :size="20"><View /></el-icon></span>
+    </button>
+    <el-image-viewer v-if="viewer" :url-list="[assetUrl(value)]" teleported hide-on-click-modal @close="viewer = false" />
+  </template>
   <img
     v-else-if="col.type === 'image'"
     :src="value ? assetUrl(value) : noImage"
@@ -70,6 +80,33 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
   object-fit: cover;
   border-radius: 6px;
   display: block;
+}
+.thumb.lg {
+  width: 120px;
+  height: 68px;
+}
+.thumb-preview {
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.thumb-eye {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+  transition: background 0.15s;
+}
+.thumb-preview:hover .thumb-eye,
+.thumb-preview:focus-visible .thumb-eye {
+  background: rgba(0, 0, 0, 0.55);
 }
 .color-cell {
   display: inline-flex;
