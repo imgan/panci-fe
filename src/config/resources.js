@@ -93,7 +93,19 @@ const ESB_ENDPOINTS = ['/api/esb/member', '/api/esb/member/voucher', '/api/esb/v
 const HTTP_STATUS_FILTER = [200, 201, 400, 401, 404, 409, 422, 500].map((v) => ({ label: String(v), value: v }));
 const httpStatusBadge = (v) => ({ label: String(v), color: v >= 500 ? 'danger' : v >= 400 ? 'warning' : 'success' });
 
-const ESB_TRX_STATUS = [{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
+// Laporan WhatsApp (Zenziva): status pesan & keperluan OTP
+const WA_STATUS = [
+  { label: 'Diterima Zenziva', value: 'ACCEPTED', color: 'info' },
+  { label: 'Terkirim', value: 'SENT', color: 'primary' },
+  { label: 'Sampai di HP', value: 'DELIVERED', color: 'success' },
+  { label: 'Dibaca', value: 'READ', color: 'success' },
+  { label: 'Gagal', value: 'FAILED', color: 'danger' },
+];
+const WA_PURPOSES = [
+  { label: 'OTP Registrasi', value: 'REGISTER', color: 'primary' },
+  { label: 'OTP Lupa Password', value: 'RESET_PASSWORD', color: 'warning' },
+];
+const ESB_TRX_STATUS =[{ label: 'Finished', value: 8, color: 'success' }, { label: 'Void', value: 24, color: 'danger' }];
 const isType = (...types) => (m) => types.includes(m.voucherType);
 // Master voucher: Masa Berlaku ↔ Mulai Berlaku / Batas Akhir saling mengisi (mis. 30 hari dari 1 Nov → 1 Des)
 const syncUntilFromDays = (m) => {
@@ -916,6 +928,33 @@ export const resources = {
     ],
   },
 
+  'whatsapp-logs': {
+    title: 'Laporan WhatsApp',
+    subtitle: 'Status pesan WhatsApp OTP via Zenziva (terkirim, diterima, dibaca, gagal) — status diperbarui otomatis dari webhook Zenziva',
+    icon: 'ChatDotRound',
+    endpoint: 'whatsapp-logs',
+    readOnly: true,
+    drawerSize: '760px',
+    jsonFields: [
+      { key: 'events', label: 'Riwayat Status (webhook)' },
+      { key: 'response', label: 'Respons Zenziva saat kirim' },
+    ],
+    columns: [
+      { key: 'createdAt', label: 'Waktu Kirim', width: 170, type: 'datetime', sortable: true },
+      { key: 'phone', label: 'No. HP', width: 150 },
+      { key: 'purpose', label: 'Keperluan', width: 150, type: 'enum', options: WA_PURPOSES },
+      { key: 'status', label: 'Status', width: 120, type: 'enum', options: WA_STATUS },
+      { key: 'deliveredAt', label: 'Diterima', width: 170, type: 'datetime', empty: '-' },
+      { key: 'readAt', label: 'Dibaca', width: 170, type: 'datetime', empty: '-' },
+      { key: 'errorMessage', label: 'Keterangan Gagal', minWidth: 220, empty: '-' },
+      { key: 'wamid', label: 'Message ID', minWidth: 200, empty: '-' },
+    ],
+    filters: [
+      { key: 'status', label: 'Status', type: 'select', options: WA_STATUS },
+      { key: 'purpose', label: 'Keperluan', type: 'select', options: WA_PURPOSES },
+    ],
+  },
+
   reports: {
     title: 'Laporan',
     subtitle: 'Penjualan per outlet & menu, voucher terpakai per member, progres challenge & voucher di-claim',
@@ -1028,7 +1067,7 @@ export const menuGroups = [
   { title: 'Member', items: ['members', 'member-groups', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
-  { title: 'Laporan', items: ['reports'] },
+  { title: 'Laporan', items: ['reports', 'whatsapp-logs'] },
   { title: 'Integrasi POS', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['configuration', 'admins', 'roles', 'audit-logs'] },
 ];
