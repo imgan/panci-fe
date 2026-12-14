@@ -313,6 +313,6 @@ async function recalculate(row) {
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
-    <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" @saved="fetch" />
+    <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" :group-select="!!res.importGroups" @saved="fetch" />
   </div>
 </template>

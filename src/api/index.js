@@ -51,7 +51,8 @@ export const uploadApi = {
 // Import Excel per resource: download template (.xlsx) lalu upload file terisi (body = file mentah)
 export const importApi = {
   template: (endpoint) => http.get(`/${endpoint}/import/template`, { responseType: 'blob', silent: true, timeout: 60000 }),
-  upload: (endpoint, file) => http.post(`/${endpoint}/import`, file, { headers: { 'Content-Type': 'application/octet-stream' }, silent: true, timeout: 180000 }),
+  // params.groupIds: Group Member terpilih (voucher & notifikasi), dikirim sebagai "1,2"
+  upload: (endpoint, file, params = {}) => http.post(`/${endpoint}/import`, file, { params, headers: { 'Content-Type': 'application/octet-stream' }, silent: true, timeout: 300000 }),
 };
 
 // Export Excel per resource: params = search / filter / sort tabel (tanpa pagination)

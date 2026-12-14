@@ -170,7 +170,7 @@ const AUDIT_ACTIONS = [
   { label: 'Jalankan Job', value: 'RUN_JOB', color: 'warning' },
 ];
 const AUDIT_RESOURCES = [
-  ['auth', 'Autentikasi'], ['members', 'Member'], ['member-tags', 'Tag Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
+  ['auth', 'Autentikasi'], ['members', 'Member'], ['member-groups', 'Group Member'], ['member-tags', 'Tag Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
   ['challenges', 'Challenge'], ['promotions', 'Promosi'], ['notifications', 'Notifikasi'], ['api-keys', 'API Key'], ['admins', 'Admin'], ['roles', 'Role'], ['configuration', 'Konfigurasi'],
 ].map(([value, label]) => ({ value, label }));
 
@@ -189,6 +189,7 @@ const cityRel = { type: 'relation', endpoint: 'cities', labelKey: 'name' };
 const brandRel = { type: 'relation', endpoint: 'brands', labelKey: 'name' };
 const memberRel = { type: 'relation', endpoint: 'members', labelKey: 'fullName', subKey: 'memberCode' };
 const memberTagRel = { type: 'relation', endpoint: 'member-tags', labelKey: 'name' };
+const memberGroupRel = { type: 'relation', endpoint: 'member-groups', labelKey: 'name' };
 
 export const resources = {
   members: {
@@ -206,6 +207,7 @@ export const resources = {
       { key: 'email', label: 'Email', minWidth: 180 },
       { key: 'tier.name', label: 'Tier', width: 100, type: 'tag', sortable: true, sortKey: 'tier' },
       { key: 'tags', label: 'Tag', minWidth: 160, type: 'tags' },
+      { key: 'groups', label: 'Group', minWidth: 160, type: 'tags' },
       { key: 'points', label: 'Poin', width: 100, type: 'number', sortable: true },
       { key: 'spend365', label: 'Belanja 365 Hari', width: 150, type: 'currency', sortable: true },
       { key: 'lastLoginAt', label: 'Login Terakhir', width: 170, type: 'datetime', sortable: true, empty: 'Belum pernah' },
@@ -215,6 +217,7 @@ export const resources = {
     filters: [
       { key: 'tierId', label: 'Tier', type: 'relation', endpoint: 'tiers', labelKey: 'name' },
       { key: 'tagId', label: 'Tag', ...memberTagRel },
+      { key: 'groupId', label: 'Group', ...memberGroupRel },
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
     ],
     fields: [
@@ -234,8 +237,35 @@ export const resources = {
         placeholder: 'Pilih tag (bisa lebih dari satu)',
         tooltip: 'Kelompok member, mis. VIP / Karyawan. Dipakai untuk memilih penerima notifikasi & voucher member. Kelola daftar tag di menu Tag Member.',
       },
+      {
+        key: 'groupIds',
+        label: 'Group',
+        ...memberGroupRel,
+        multiple: true,
+        optionsKey: 'groups',
+        default: () => [],
+        placeholder: 'Pilih group (bisa lebih dari satu)',
+        tooltip: 'Daftar penerima yang bisa dipakai ulang untuk blast notifikasi & voucher (termasuk saat import Excel). Kelola daftar group di menu Group Member.',
+      },
       { key: 'password', label: 'Password Aplikasi', type: 'password', requiredOnCreate: true, placeholder: 'Min. 8 karakter', tooltip: 'Wajib saat tambah member, minimal 8 karakter. Saat edit, kosongkan jika password tidak ingin diubah.' },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
+    ],
+  },
+
+  'member-groups': {
+    title: 'Group Member',
+    subtitle: 'Daftar penerima yang bisa dipakai ulang untuk blast notifikasi & voucher (form & import Excel). Anggota diatur dari menu Member',
+    icon: 'UserFilled',
+    endpoint: 'member-groups',
+    columns: [
+      { key: 'name', label: 'Nama Group', minWidth: 180, sortable: true },
+      { key: 'description', label: 'Keterangan', minWidth: 260, empty: '-' },
+      { key: '_count.members', label: 'Jumlah Member', width: 140, type: 'number' },
+      { key: 'createdAt', label: 'Dibuat', width: 170, type: 'datetime', sortable: true },
+    ],
+    fields: [
+      { key: 'name', label: 'Nama Group', type: 'text', required: true, placeholder: 'mis. Peserta Event Desember' },
+      { key: 'description', label: 'Keterangan', type: 'textarea', full: true },
     ],
   },
 
@@ -511,6 +541,7 @@ export const resources = {
     icon: 'Ticket',
     endpoint: 'vouchers',
     importable: true,
+    importGroups: true,
     columns: [
       { key: 'code', label: 'Kode', width: 140 },
       { key: 'member.fullName', label: 'Member', minWidth: 160 },
@@ -540,7 +571,7 @@ export const resources = {
         createOnly: true,
         default: () => [],
         placeholder: 'Pilih satu / beberapa member',
-        tooltip: 'Isi Member dan/atau Tag Member (minimal salah satu). Voucher terbit untuk setiap member terpilih (maks. 2.000 member per penerbitan).',
+        tooltip: 'Isi Member, Tag Member dan/atau Group Member (minimal salah satu). Voucher terbit untuk setiap member terpilih (maks. 2.000 member per penerbitan).',
       },
       {
         key: 'tagIds',
@@ -551,6 +582,16 @@ export const resources = {
         default: () => [],
         placeholder: 'Semua member aktif dengan tag ini',
         tooltip: 'Voucher terbit untuk semua member aktif yang punya salah satu tag terpilih (digabung dengan Member di atas, tanpa duplikat).',
+      },
+      {
+        key: 'groupIds',
+        label: 'Group Member',
+        ...memberGroupRel,
+        multiple: true,
+        createOnly: true,
+        default: () => [],
+        placeholder: 'Semua member aktif di group ini',
+        tooltip: 'Voucher terbit untuk semua member aktif anggota salah satu group terpilih (digabung dengan Member & Tag Member, tanpa duplikat).',
       },
       { key: 'templateId', label: 'Master Voucher', ...templateRel, required: true, createOnly: true },
       { key: 'validUntil', label: 'Berlaku s/d', type: 'date', placeholder: 'Kosong = sesuai masa berlaku master' },
@@ -717,6 +758,9 @@ export const resources = {
     subtitle: 'Kirim notifikasi ke member atau broadcast',
     icon: 'Bell',
     endpoint: 'notifications',
+    // Import Excel blast notifikasi; dialog import bisa pilih Group Member
+    importable: true,
+    importGroups: true,
     // Notifikasi yang sudah terkirim (push) tidak bisa diedit; hapus lalu kirim ulang bila perlu
     noEdit: true,
     columns: [
@@ -751,7 +795,7 @@ export const resources = {
         multiple: true,
         createOnly: true,
         placeholder: 'Kosong = broadcast ke semua member',
-        tooltip: 'Pilih satu atau beberapa member (maks. 500). Kosongkan Penerima & Tag Member untuk broadcast ke semua member.',
+        tooltip: 'Pilih satu atau beberapa member (maks. 500). Kosongkan Penerima, Tag Member & Group Member untuk broadcast ke semua member.',
       },
       {
         key: 'tagIds',
@@ -762,6 +806,16 @@ export const resources = {
         default: () => [],
         placeholder: 'Kirim ke semua member dengan tag ini',
         tooltip: 'Notifikasi dikirim ke semua member aktif yang punya salah satu tag terpilih (digabung dengan Penerima, tanpa duplikat; maks. 20.000 member).',
+      },
+      {
+        key: 'groupIds',
+        label: 'Group Member',
+        ...memberGroupRel,
+        multiple: true,
+        createOnly: true,
+        default: () => [],
+        placeholder: 'Kirim ke semua anggota group ini',
+        tooltip: 'Notifikasi dikirim ke semua member aktif anggota salah satu group terpilih (digabung dengan Penerima & Tag Member, tanpa duplikat; maks. 20.000 member).',
       },
     ],
   },
@@ -971,7 +1025,7 @@ export const resources = {
 
 // Urutan & grup menu sidebar
 export const menuGroups = [
-  { title: 'Member', items: ['members', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
+  { title: 'Member', items: ['members', 'member-groups', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Laporan', items: ['reports'] },

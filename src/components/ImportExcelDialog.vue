@@ -4,11 +4,14 @@ import { ElMessage } from 'element-plus';
 import { ref, watch } from 'vue';
 
 import { importApi } from '@/api';
+import RelationSelect from '@/components/RelationSelect.vue';
 
 const props = defineProps({
   modelValue: Boolean,
   endpoint: { type: String, required: true },
   title: { type: String, required: true },
+  // Tampilkan pilihan Group Member (import voucher & notifikasi): baris tanpa member → semua anggota group
+  groupSelect: Boolean,
 });
 const emit = defineEmits(['update:modelValue', 'saved']);
 
@@ -20,6 +23,7 @@ const file = ref(null);
 const fileList = ref([]);
 const errorMessage = ref('');
 const errors = ref([]);
+const groupIds = ref([]);
 
 watch(
   () => props.modelValue,
@@ -30,6 +34,7 @@ watch(
     fileList.value = [];
     errorMessage.value = '';
     errors.value = [];
+    groupIds.value = [];
   },
 );
 
@@ -94,10 +99,11 @@ async function submit() {
   errorMessage.value = '';
   errors.value = [];
   try {
-    const res = await importApi.upload(props.endpoint, file.value);
-    // Import voucher member: push notification dikirim ke member di latar belakang
+    const params = groupIds.value.length ? { groupIds: groupIds.value.join(',') } : {};
+    const res = await importApi.upload(props.endpoint, file.value, params);
+    // Import voucher member / notifikasi: push notification dikirim ke member di latar belakang
     const pushed = res.data?.pushQueued;
-    ElMessage.success(pushed ? `${res.message}. Push notification sedang dikirim ke ${pushed} voucher member.` : res.message);
+    ElMessage.success(pushed ? `${res.message}. Push notification sedang dikirim (${pushed}).` : res.message);
     emit('saved', res.data);
     emit('update:modelValue', false);
   } catch (err) {
@@ -125,8 +131,20 @@ const close = () => emit('update:modelValue', false);
       </div>
     </div>
 
+    <div v-if="groupSelect" class="step">
+      <div class="step-no" :class="{ done: groupIds.length }">
+        <el-icon v-if="groupIds.length"><Check /></el-icon>
+        <span v-else>2</span>
+      </div>
+      <div class="step-body">
+        <div class="step-title">Pilih Group Member <span class="muted">(opsional)</span></div>
+        <p class="muted">Baris dengan kolom <strong>Kode Member / No. Telepon</strong> kosong berlaku untuk semua member aktif di group terpilih. Baris yang diisi member tetap hanya untuk member tersebut.</p>
+        <RelationSelect v-model="groupIds" endpoint="member-groups" label-key="name" multiple placeholder="Pilih group (bisa lebih dari satu)" :disabled="uploading" />
+      </div>
+    </div>
+
     <div class="step">
-      <div class="step-no">2</div>
+      <div class="step-no">{{ groupSelect ? 3 : 2 }}</div>
       <div class="step-body">
         <div class="step-title">Upload file yang sudah diisi</div>
         <p class="muted">Format .xlsx sesuai template, maksimal 5 MB / 1.000 baris.</p>

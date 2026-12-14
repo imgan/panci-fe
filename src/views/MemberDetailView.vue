@@ -73,8 +73,9 @@ const tierProgress = computed(() => {
         <el-button text :icon="'ArrowLeft'" @click="$router.push('/members')">Kembali</el-button>
         <h1>{{ member?.fullName ?? 'Member' }}</h1>
         <p v-if="member">{{ member.memberCode }} · Member sejak {{ date(member.createdAt) }}</p>
-        <div v-if="member?.tags?.length" class="member-tags">
-          <el-tag v-for="t in member.tags" :key="t.id" size="small" effect="plain" :style="t.color ? { color: t.color, borderColor: t.color } : null">{{ t.name }}</el-tag>
+        <div v-if="member?.tags?.length || member?.groups?.length" class="member-tags">
+          <el-tag v-for="t in member.tags" :key="`t${t.id}`" size="small" effect="plain" :style="t.color ? { color: t.color, borderColor: t.color } : null">{{ t.name }}</el-tag>
+          <el-tag v-for="g in member.groups" :key="`g${g.id}`" size="small" type="info" effect="light"><el-icon style="vertical-align: -2px"><UserFilled /></el-icon> {{ g.name }}</el-tag>
         </div>
       </div>
       <el-button v-if="auth.can('members', 'update') && member" type="warning" :icon="'Coin'" @click="adjustOpen = true">Sesuaikan Poin</el-button>
