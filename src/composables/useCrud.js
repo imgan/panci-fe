@@ -35,7 +35,11 @@ export function useCrud(endpoint) {
       // Status push OneSignal: tambah notifikasi & terbitkan voucher member (push dengan gambar master voucher)
       const delivery = ['notifications', 'vouchers'].includes(endpoint) && !id ? res.data?.pushDelivery : null;
       const saved = endpoint === 'vouchers' ? 'Voucher terbit & notifikasi in-app tersimpan' : 'Notifikasi in-app tersimpan';
-      if (endpoint === 'vouchers' && delivery?.status === 'accepted') {
+      if (delivery?.status === 'queued') {
+        // Penerima banyak (tag member): data tersimpan, push dikirim server di latar belakang
+        const what = endpoint === 'vouchers' ? 'Voucher terbit' : 'Notifikasi tersimpan';
+        ElMessage.success({ duration: 6000, message: `${what} untuk ${res.data.count} member, push notification sedang dikirim` });
+      } else if (endpoint === 'vouchers' && delivery?.status === 'accepted') {
         ElMessage.success('Voucher terbit, push notification terkirim ke member');
       } else if (delivery?.total != null) {
         // Banyak penerima: ringkasan push per member

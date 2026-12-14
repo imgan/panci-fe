@@ -57,6 +57,11 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
   </el-tag>
   <el-tag v-else-if="col.type === 'enum'" :type="option?.color ?? 'info'" size="small">{{ option?.label ?? value }}</el-tag>
   <el-tag v-else-if="col.type === 'tag' && value" size="small" effect="plain">{{ value }}</el-tag>
+  <!-- Daftar tag [{ id, name, color }] (mis. tag member) -->
+  <span v-else-if="col.type === 'tags' && value?.length" class="tag-list">
+    <el-tag v-for="t in value" :key="t.id" size="small" effect="plain" :style="t.color ? { color: t.color, borderColor: t.color } : null">{{ t.name }}</el-tag>
+  </span>
+  <span v-else-if="col.type === 'tags'" class="muted">{{ col.empty ?? '-' }}</span>
   <span v-else-if="col.type === 'points'" :class="value > 0 ? 'pts-plus' : 'pts-minus'">{{ value > 0 ? '+' : '' }}{{ f.num(value) }}</span>
   <template v-else-if="col.type === 'number'">{{ f.num(value) }}</template>
   <template v-else-if="col.type === 'currency'">{{ f.rupiah(value) }}</template>
@@ -68,6 +73,11 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
 </template>
 
 <style scoped>
+.tag-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
 .progress-cell {
   display: flex;
   flex-direction: column;
