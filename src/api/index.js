@@ -67,6 +67,7 @@ export const reportApi = {
 };
 
 export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
+export const esbTransactionApi = { assignMember: (id, memberId) => http.post(`/esb-transactions/${id}/assign-member`, { memberId }) };
 
 export const rewardApi = {
   ...resourceApi('rewards'),

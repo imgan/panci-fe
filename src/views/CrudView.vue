@@ -8,6 +8,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import { apiKeyApi, challengeApi, exportApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
+import AssignMemberDialog from '@/components/AssignMemberDialog.vue';
 import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
@@ -53,6 +54,11 @@ const adjustOpen = ref(false);
 const adjustMember = ref(null);
 const newKey = ref(null);
 const redeemReward = ref(null);
+// Transaksi POS selesai tanpa member (kasir sudah close bill): admin memilih member terdaftar
+const assignTx = ref(null);
+const canAssign = (row) => props.resourceKey === 'esb-transactions' && row.statusId === 8 && ['NON_MEMBER', 'MEMBER_NOT_FOUND'].includes(row.processStatus) && auth.can('esb-transactions', 'update');
+// E-Receipt: pintasan ke transaksi POS yang belum punya member
+const showUnassigned = computed(() => props.resourceKey === 'receipts' && auth.can('esb-transactions', 'update'));
 
 let searchTimer;
 const onSearch = () => {
@@ -191,6 +197,7 @@ async function recalculate(row) {
         <p>{{ res.subtitle }}</p>
       </div>
       <div>
+        <el-button v-if="showUnassigned" :icon="'User'" @click="router.push({ path: '/esb-transactions', query: { processStatus: 'NON_MEMBER' } })">Transaksi Tanpa Member</el-button>
         <el-button v-if="canExport" :icon="'Download'" :loading="exporting" @click="exportExcel">Export Excel</el-button>
         <el-button v-if="canImport" :icon="'Upload'" @click="importOpen = true">Import Excel</el-button>
         <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
@@ -234,7 +241,7 @@ async function recalculate(row) {
         >
           <template #default="{ row }"><CellValue :row="row" :col="c" /></template>
         </el-table-column>
-        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : 90" align="left" class-name="col-actions" label-class-name="col-actions">
+        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : resourceKey === 'esb-transactions' && auth.can('esb-transactions', 'update') ? 110 : 90" align="left" class-name="col-actions" label-class-name="col-actions">
           <template #default="{ row }">
             <el-tooltip content="Detail"><el-button :icon="'View'" circle size="small" @click="openDetail(row)" /></el-tooltip>
             <el-tag v-if="row.isSystem" size="small" type="info" style="margin-left: 6px">Terkunci</el-tag>
@@ -258,6 +265,9 @@ async function recalculate(row) {
             </template>
             <el-tooltip v-if="resourceKey === 'challenges' && auth.can('challenge-progress')" content="Lihat Progres Member">
               <el-button :icon="'DataLine'" circle size="small" type="success" plain @click="router.push({ path: '/challenge-progress', query: { challengeId: row.id } })" />
+            </el-tooltip>
+            <el-tooltip v-if="canAssign(row)" content="Tetapkan Member">
+              <el-button :icon="'UserFilled'" circle size="small" type="primary" plain @click="assignTx = row" />
             </el-tooltip>
             <el-tooltip v-if="canReveal" content="Lihat Key">
               <el-button :icon="'Unlock'" circle size="small" type="info" plain @click="revealKey(row)" />
@@ -301,6 +311,7 @@ async function recalculate(row) {
     />
     <ApiKeyDialog v-model="newKey" />
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
+    <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
     <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" @saved="fetch" />
   </div>
