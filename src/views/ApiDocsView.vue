@@ -68,7 +68,7 @@ onMounted(() => load('esb'));
           <el-button link type="primary" :icon="'DocumentCopy'" style="margin-left: 8px" @click="copy(baseUrl)" />
         </el-descriptions-item>
         <el-descriptions-item label="Header auth"><code>mid-client-key: &lt;API key&gt;</code></el-descriptions-item>
-        <el-descriptions-item label="API key">Buat / regenerate di menu <strong>Integrasi ESB → API Key</strong> (key hanya tampil sekali).</el-descriptions-item>
+        <el-descriptions-item label="API key">Buat / regenerate di menu <strong>Integrasi POS → API Key</strong> (key hanya tampil sekali).</el-descriptions-item>
         <el-descriptions-item label="Progres kontrak">
           <el-progress :percentage="contract.length ? Math.round((available / contract.length) * 100) : 0" :stroke-width="12" style="max-width: 360px" />
           <span class="muted">{{ available }} dari {{ contract.length }} API kontrak sudah tersedia</span>

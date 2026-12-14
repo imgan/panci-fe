@@ -164,6 +164,7 @@ const AUDIT_ACTIONS = [
   { label: 'Regenerate Key', value: 'REGENERATE_KEY', color: 'warning' },
   { label: 'Lihat Key', value: 'REVEAL_KEY', color: 'danger' },
   { label: 'Hitung Ulang', value: 'RECALCULATE', color: 'warning' },
+  { label: 'Tetapkan Member', value: 'ASSIGN_MEMBER', color: 'primary' },
   { label: 'Import Excel', value: 'IMPORT', color: 'primary' },
   { label: 'Export Excel', value: 'EXPORT', color: 'warning' },
   { label: 'Jalankan Job', value: 'RUN_JOB', color: 'warning' },
@@ -911,6 +912,6 @@ export const menuGroups = [
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Laporan', items: ['reports'] },
-  { title: 'Integrasi ESB', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
+  { title: 'Integrasi POS', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['configuration', 'admins', 'roles', 'audit-logs'] },
 ];
