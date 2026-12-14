@@ -32,7 +32,7 @@ export function useCrud(endpoint) {
     serverErrors.value = [];
     try {
       const res = id ? await api.update(id, payload) : await api.create(payload);
-      // Status push OneSignal: tambah notifikasi & terbitkan voucher member (push dengan gambar master voucher)
+      // Status push Firebase: tambah notifikasi & terbitkan voucher member (push dengan gambar master voucher)
       const delivery = ['notifications', 'vouchers'].includes(endpoint) && !id ? res.data?.pushDelivery : null;
       const saved = endpoint === 'vouchers' ? 'Voucher terbit & notifikasi in-app tersimpan' : 'Notifikasi in-app tersimpan';
       if (delivery?.status === 'queued') {

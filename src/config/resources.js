@@ -739,7 +739,7 @@ export const resources = {
         aspectRatio: '1 / 1',
         full: true,
         hint: 'Opsional. PNG / JPG / WEBP, maks. 2 MB, rasio 1:1 (persegi)',
-        tooltip: 'Tampil sebagai gambar besar di push notification (OneSignal) dan di daftar notifikasi aplikasi',
+        tooltip: 'Tampil sebagai gambar besar di push notification (Firebase) dan di daftar notifikasi aplikasi',
       },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
       { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPE_OPTIONS, default: 'SYSTEM' },
