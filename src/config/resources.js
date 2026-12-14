@@ -933,6 +933,7 @@ export const resources = {
     subtitle: 'Status pesan WhatsApp OTP via Zenziva (terkirim, diterima, dibaca, gagal) — status diperbarui otomatis dari webhook Zenziva',
     icon: 'ChatDotRound',
     endpoint: 'whatsapp-logs',
+    exportable: true, // Export Excel format report outbound Zenziva (permission whatsapp-logs.export)
     readOnly: true,
     drawerSize: '760px',
     jsonFields: [
