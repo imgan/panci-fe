@@ -749,6 +749,7 @@ export const resources = {
     columns: [
       { key: 'createdAt', label: 'Diterima', width: 170, type: 'datetime', sortable: true },
       { key: 'posSystem', label: 'ESB / BPOS', width: 110, type: 'enum', options: POS_SYSTEMS },
+      { key: 'apiKey.name', label: 'API Key', width: 150, empty: '-' },
       { key: 'salesNo', label: 'Sales No', width: 180 },
       { key: 'transNo', label: 'Bill No', width: 170 },
       { key: 'statusId', label: 'Status POS', width: 110, type: 'enum', options: ESB_TRX_STATUS },
@@ -762,6 +763,7 @@ export const resources = {
     ],
     filters: [
       { key: 'posSystem', label: 'ESB / BPOS', type: 'select', options: POS_SYSTEMS },
+      { key: 'apiKeyId', label: 'API Key', type: 'relation', endpoint: 'api-keys', labelKey: 'name' },
       { key: 'processStatus', label: 'Hasil', type: 'select', options: ESB_STATUS },
       { key: 'statusId', label: 'Status POS', type: 'select', options: ESB_TRX_STATUS },
       { key: 'merchantId', label: 'Outlet', ...merchantRel, preload: false },
