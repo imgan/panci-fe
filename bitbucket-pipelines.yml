@@ -22,7 +22,7 @@ pipelines:
           script:
           - pipe: atlassian/ssh-run:0.4.0
             variables:
-              SSH_USER: $SSH_USER
+              SSH_USER: $SSH_USER_PRD
               SERVER: $SERVER_PRD
               PORT: $PORT_PRD
               COMMAND: >
