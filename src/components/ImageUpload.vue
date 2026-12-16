@@ -1,7 +1,7 @@
 <!-- Upload gambar ke storage BE (S3 / lokal): pratinjau, ganti, hapus; v-model berisi URL gambar (https://... S3, atau /api/uploads/... lokal) -->
 <script setup>
-import { ElMessage } from 'element-plus';
-import { ref } from 'vue';
+import { ElMessage, useFormItem } from 'element-plus';
+import { computed, ref, watch } from 'vue';
 
 import { uploadApi } from '@/api';
 import { assetUrl } from '@/api/http';
@@ -9,11 +9,21 @@ import { assetUrl } from '@/api/http';
 const props = defineProps({
   folder: { type: String, default: 'vouchers' },
   hint: { type: String, default: 'PNG / JPG / WEBP, maks. 2 MB' },
+  aspectRatio: { type: String, default: '16 / 9' },
 });
 const model = defineModel({ type: String, default: null });
+// dims: dimensi asli gambar terpasang (px) untuk tooltip di label form, null bila belum ada / gagal dimuat
+const emit = defineEmits(['dims']);
 const input = ref();
 const uploading = ref(false);
 const broken = ref(false);
+watch(model, () => emit('dims', null));
+const onLoad = (e) => emit('dims', { w: e.target.naturalWidth, h: e.target.naturalHeight });
+
+// Re-validasi field form (mis. 'Wajib Diisi') setiap gambar diupload / dihapus
+const { formItem } = useFormItem();
+watch(model, () => formItem?.validate('change').catch(() => {}));
+const invalid = computed(() => formItem?.validateState === 'error');
 
 const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX = 2 * 1024 * 1024;
@@ -24,6 +34,16 @@ async function onPick(e) {
   if (!file) return;
   if (!TYPES.includes(file.type)) return ElMessage.warning('Format gambar harus PNG, JPG, atau WEBP');
   if (file.size > MAX) return ElMessage.warning('Ukuran gambar maksimal 2 MB');
+  if (props.aspectRatio === '1 / 1') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const square = bitmap.width === bitmap.height;
+      bitmap.close();
+      if (!square) return ElMessage.warning('Ukuran gambar harus rasio 1:1 (persegi)');
+    } catch {
+      return ElMessage.warning('Gambar tidak dapat dibaca');
+    }
+  }
   uploading.value = true;
   try {
     const res = await uploadApi.image(file, props.folder);
@@ -46,16 +66,19 @@ async function copyLink() {
 </script>
 
 <template>
-  <div class="image-upload">
+  <div class="image-upload" :class="{ invalid }">
     <div v-if="model" class="preview">
-      <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @error="broken = true" />
+      <img v-if="!broken" :src="assetUrl(model)" alt="Pratinjau gambar" @load="onLoad" @error="broken = true" />
       <div v-else class="broken"><el-icon><Picture /></el-icon><span>Gambar tidak bisa dimuat</span></div>
     </div>
     <div v-else class="empty" @click="input.click()">
       <el-icon size="28"><UploadFilled /></el-icon>
       <span>Klik untuk upload gambar</span>
-      <small>{{ hint }}</small>
+          <small>{{ hint }}</small>
     </div>
+
+    <!-- Pesan validasi tampil di antara kotak gambar & tombol upload (pesan bawaan form-item disembunyikan) -->
+    <div v-if="invalid" class="error">{{ formItem.validateMessage }}</div>
 
     <div class="actions">
       <el-button size="small" :icon="'Upload'" :loading="uploading" @click="input.click()">{{ model ? 'Ganti Gambar' : 'Upload Gambar' }}</el-button>
@@ -80,7 +103,7 @@ async function copyLink() {
 .empty {
   width: 100%;
   max-width: 420px;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: v-bind(aspectRatio);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--el-border-color);
@@ -121,5 +144,17 @@ async function copyLink() {
 }
 .link {
   max-width: 420px;
+}
+.error {
+  color: var(--el-color-danger);
+  font-size: 12px;
+  line-height: 1;
+}
+/* Wajib diisi tapi kosong: kotak upload merah */
+.invalid .empty,
+.invalid .empty:hover {
+  border-color: var(--el-color-danger);
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
 }
 </style>

@@ -54,14 +54,13 @@ const LABELS = {
   birthDate: 'Tanggal Lahir',
   gender: 'Jenis Kelamin',
   referralCode: 'Kode Referral',
-  foodPreferences: 'Preferensi Makanan',
   pointsExpiry: 'Poin Terdekat Hangus',
   tierEvaluatedAt: 'Tier Dievaluasi',
   address: 'Alamat',
   area: 'Area',
   rating: 'Rating',
   openHours: 'Jam Buka',
-  phone: 'Telepon',
+  phone: 'No. Telepon',
   latitude: 'Latitude',
   longitude: 'Longitude',
   originalCost: 'Harga Coret (Poin)',
@@ -99,7 +98,7 @@ const LABELS = {
   recordId: 'ID Data',
 };
 const MONEY = new Set(['minSpend', 'amount', 'subtotal', 'voucherDiscount', 'total', 'netAmount', 'spend365']);
-const HIDDEN = new Set(['id', 'items', 'changes', 'payload', 'permissions', 'createdAt', 'updatedAt', 'passwordHash', 'keyHash']);
+const HIDDEN = new Set(['id', 'items', 'changes', 'payload', 'permissions', 'createdAt', 'updatedAt', 'passwordHash', 'keyHash', 'foodPreferences']);
 
 // Label fallback: camelCase -> kata terpisah
 const humanize = (k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
@@ -153,7 +152,7 @@ const changeRows = computed(() => {
     <template v-if="record">
       <el-descriptions :column="1" border>
         <el-descriptions-item v-for="c in columns" :key="c.key" :label="c.label">
-          <CellValue :row="record" :col="c" />
+          <CellValue :row="record" :col="c" preview />
         </el-descriptions-item>
         <el-descriptions-item v-for="[k, v] in extra" :key="k" :label="label(k)">{{ fmtExtra(k, v) }}</el-descriptions-item>
       </el-descriptions>

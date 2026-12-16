@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BrandLogo from '@/components/BrandLogo.vue';
+import { useFormValidity } from '@/composables/useFormValidity';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -14,9 +15,13 @@ const loading = ref(false);
 const error = ref('');
 const form = reactive({ email: '', password: '' });
 const rules = {
-  email: [{ required: true, type: 'email', message: 'Email tidak valid', trigger: 'blur' }],
-  password: [{ required: true, message: 'Password wajib diisi', trigger: 'blur' }],
+  email: [
+    { required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] },
+    { type: 'email', message: 'Email tidak valid', trigger: ['blur', 'change'] },
+  ],
+  password: [{ required: true, message: 'Wajib Diisi', trigger: ['blur', 'change'] }],
 };
+const { invalid } = useFormValidity(form, rules);
 
 async function submit() {
   await formRef.value.validate();
@@ -50,7 +55,10 @@ async function submit() {
         <el-form-item label="Password" prop="password">
           <el-input v-model="form.password" type="password" show-password placeholder="••••••••" :prefix-icon="'Lock'" autocomplete="current-password" />
         </el-form-item>
-        <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">Masuk</el-button>
+        <div class="forgot">
+          <router-link :to="{ name: 'forgot-password', query: form.email ? { email: form.email } : {} }">Lupa password?</router-link>
+        </div>
+        <el-button type="primary" native-type="submit" :loading="loading" :disabled="invalid" style="width: 100%">Masuk</el-button>
       </el-form>
     </div>
   </div>
@@ -74,6 +82,13 @@ async function submit() {
   box-shadow: 0 20px 40px rgba(163, 57, 0, 0.08);
   h1 { margin: 24px 0 4px; font-size: 24px; letter-spacing: -0.02em; }
   p { margin: 0 0 20px; }
+}
+.forgot {
+  margin: -8px 0 18px;
+  text-align: right;
+  font-size: 13px;
+  a { color: var(--el-color-primary); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; }
 }
 .brand {
   display: flex;

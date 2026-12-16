@@ -1,0 +1,13 @@
+services:
+  pancious-fe:
+    container_name: pancious-fe
+    build: .
+    image: pancious-fe:latest
+    ports:
+      - "5173:5173"
+    environment:
+      # Tujuan proxy /api: container BE di host yang sama (port 4000), tanpa lewat domain publik
+      BACKEND_URL: http://host.docker.internal:4000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

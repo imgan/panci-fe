@@ -5,12 +5,14 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 
-import { apiKeyApi, challengeApi, voucherApi } from '@/api';
+import { apiKeyApi, challengeApi, exportApi, notificationApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
+import AssignMemberDialog from '@/components/AssignMemberDialog.vue';
 import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
+import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
 import { useCrud } from '@/composables/useCrud';
@@ -23,12 +25,24 @@ const auth = useAuthStore();
 const router = useRouter();
 const route = useRoute();
 const res = computed(() => resources[props.resourceKey]);
+
+// Lebar minimum kolom agar label header (+ ikon sort) muat satu baris.
+// Estimasi ~8px/karakter (header 14px bold) + padding sel 24px + ikon sort 24px.
+const headerWidth = (c) => String(c.label).length * 8 + 24 + (c.sortable ? 24 : 0);
+const colWidth = (c) => (c.width ? Math.max(c.width, headerWidth(c)) : undefined);
+const colMinWidth = (c) => (c.width ? undefined : Math.max(c.minWidth ?? 0, headerWidth(c)));
 // Tombol aksi mengikuti permission role untuk resource ini
 const allowed = (action) => !res.value.readOnly && auth.can(props.resourceKey, action);
-const canCreate = computed(() => allowed('create'));
-const canUpdate = computed(() => allowed('update'));
+const canCreate = computed(() => !res.value.noCreate && allowed('create'));
+const canUpdate = computed(() => !res.value.noEdit && allowed('update'));
 const canReveal = computed(() => props.resourceKey === 'api-keys' && auth.can('api-keys', 'reveal'));
 const canDelete = computed(() => allowed('delete'));
+// Import Excel: resource dengan importable: true & permission create
+const canImport = computed(() => !!res.value.importable && allowed('create'));
+const importOpen = ref(false);
+// Export Excel: resource dengan exportable: true & permission export (data pribadi, dicatat di audit log)
+const canExport = computed(() => !!res.value.exportable && auth.can(props.resourceKey, 'export'));
+const exporting = ref(false);
 const { rows, loading, saving, serverErrors, query, meta, fetch, save, remove, getOne } = useCrud(res.value.endpoint);
 
 const formOpen = ref(false);
@@ -40,6 +54,11 @@ const adjustOpen = ref(false);
 const adjustMember = ref(null);
 const newKey = ref(null);
 const redeemReward = ref(null);
+// Transaksi POS selesai tanpa member (kasir sudah close bill): admin memilih member terdaftar
+const assignTx = ref(null);
+const canAssign = (row) => props.resourceKey === 'esb-transactions' && row.statusId === 8 && ['NON_MEMBER', 'MEMBER_NOT_FOUND'].includes(row.processStatus) && auth.can('esb-transactions', 'update');
+// E-Receipt: pintasan ke transaksi POS yang belum punya member
+const showUnassigned = computed(() => props.resourceKey === 'receipts' && auth.can('esb-transactions', 'update'));
 
 let searchTimer;
 const onSearch = () => {
@@ -48,8 +67,13 @@ const onSearch = () => {
 };
 const onFilter = () => ((query.page = 1), fetch());
 const onSort = ({ prop, order }) => {
-  query.sort = order ? prop : undefined;
-  query.order = order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : undefined;
+  // sortKey: nama field sort untuk BE bila berbeda dari key kolom (mis. tier.name -> tier)
+  const col = res.value.columns.find((c) => c.key === prop);
+  query.sort = order ? (col?.sortKey ?? prop) : undefined;
+  // Kolom bool (Status): ASC = Aktif dulu baru Nonaktif -> balik urutan (BE sort false < true)
+  const asc = col?.type === 'bool' ? 'desc' : 'asc';
+  const desc = col?.type === 'bool' ? 'asc' : 'desc';
+  query.order = order === 'ascending' ? asc : order === 'descending' ? desc : undefined;
   fetch();
 };
 
@@ -102,9 +126,53 @@ async function revealKey(row) {
   newKey.value = { ...res.data, revealed: true };
 }
 
+// Kirim ulang push notifikasi (pribadi → perangkat member, broadcast → semua member sesuai topik)
+async function resendPush(row) {
+  const target = row.member ? `${row.member.fullName} (${row.member.memberCode})` : 'semua member';
+  await ElMessageBox.confirm(`Kirim ulang push "${row.title}" ke ${target}? Notifikasi in-app tidak diduplikasi.`, 'Kirim Ulang Push', {
+    type: 'warning',
+    confirmButtonText: 'Kirim Ulang',
+    cancelButtonText: 'Batal',
+  });
+  const d = (await notificationApi.resend(row.id)).data?.pushDelivery;
+  if (d?.status === 'accepted') ElMessage.success(`Push terkirim ulang ke ${d.recipients} perangkat`);
+  else ElMessage.warning(`Push tidak terkirim: ${d?.reason ?? 'unknown'}`);
+}
+
 async function markUsed(row) {
   await voucherApi.markUsed(row.id);
   fetch();
+}
+
+// Download Excel sesuai search / filter / sort yang sedang aktif (semua halaman)
+async function exportExcel() {
+  exporting.value = true;
+  try {
+    const params = { search: query.search || undefined, sort: query.sort, order: query.order };
+    for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+    const blob = await exportApi.download(res.value.endpoint, params);
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${res.value.endpoint}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    // Response error berupa blob JSON
+    let message = err?.message ?? 'Gagal export data';
+    try {
+      if (err instanceof Blob) message = JSON.parse(await err.text()).message;
+    } catch {
+      /* bukan JSON */
+    }
+    ElMessage.error(message);
+  } finally {
+    exporting.value = false;
+  }
 }
 
 function openAdjust(row) {
@@ -141,7 +209,12 @@ async function recalculate(row) {
         <h1>{{ res.title }}</h1>
         <p>{{ res.subtitle }}</p>
       </div>
-      <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
+      <div>
+        <el-button v-if="showUnassigned" :icon="'User'" @click="router.push({ path: '/esb-transactions', query: { processStatus: 'NON_MEMBER' } })">Transaksi Tanpa Member</el-button>
+        <el-button v-if="canExport" :icon="'Download'" :loading="exporting" @click="exportExcel">Export Excel</el-button>
+        <el-button v-if="canImport" :icon="'Upload'" @click="importOpen = true">Import Excel</el-button>
+        <el-button v-if="canCreate" type="primary" :icon="'Plus'" @click="openCreate">Tambah {{ res.title }}</el-button>
+      </div>
     </div>
 
     <div class="card">
@@ -154,8 +227,9 @@ async function recalculate(row) {
             :endpoint="flt.endpoint"
             :label-key="flt.labelKey"
             :sub-key="flt.subKey"
-            :placeholder="flt.label"
-            style="width: 200px"
+            :placeholder="flt.preload === false ? `${flt.label} (ketik untuk cari)` : flt.label"
+            :preload="flt.preload !== false"
+            style="width: 220px"
             @update:model-value="onFilter"
           />
           <el-select v-else v-model="query.filters[flt.key]" :placeholder="flt.label" clearable style="width: 160px" @change="onFilter">
@@ -173,14 +247,14 @@ async function recalculate(row) {
           :key="c.key"
           :prop="c.key"
           :label="c.label"
-          :width="c.width"
-          :min-width="c.minWidth"
+          :width="colWidth(c)"
+          :min-width="colMinWidth(c)"
           :sortable="c.sortable ? 'custom' : false"
           show-overflow-tooltip
         >
           <template #default="{ row }"><CellValue :row="row" :col="c" /></template>
         </el-table-column>
-        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : 90" align="center">
+        <el-table-column label="Aksi" fixed="right" :width="canUpdate || canDelete || canReveal ? 230 : resourceKey === 'esb-transactions' && auth.can('esb-transactions', 'update') ? 110 : 90" align="left" class-name="col-actions" label-class-name="col-actions">
           <template #default="{ row }">
             <el-tooltip content="Detail"><el-button :icon="'View'" circle size="small" @click="openDetail(row)" /></el-tooltip>
             <el-tag v-if="row.isSystem" size="small" type="info" style="margin-left: 6px">Terkunci</el-tag>
@@ -202,8 +276,14 @@ async function recalculate(row) {
                 <el-button :icon="'RefreshRight'" circle size="small" type="warning" plain @click="regenerate(row)" />
               </el-tooltip>
             </template>
+            <el-tooltip v-if="resourceKey === 'notifications' && canCreate" content="Kirim Ulang Push">
+              <el-button :icon="'Promotion'" circle size="small" type="primary" plain @click="resendPush(row)" />
+            </el-tooltip>
             <el-tooltip v-if="resourceKey === 'challenges' && auth.can('challenge-progress')" content="Lihat Progres Member">
               <el-button :icon="'DataLine'" circle size="small" type="success" plain @click="router.push({ path: '/challenge-progress', query: { challengeId: row.id } })" />
+            </el-tooltip>
+            <el-tooltip v-if="canAssign(row)" content="Tetapkan Member">
+              <el-button :icon="'UserFilled'" circle size="small" type="primary" plain @click="assignTx = row" />
             </el-tooltip>
             <el-tooltip v-if="canReveal" content="Lihat Key">
               <el-button :icon="'Unlock'" circle size="small" type="info" plain @click="revealKey(row)" />
@@ -229,11 +309,11 @@ async function recalculate(row) {
       </div>
     </div>
 
-    <el-dialog v-if="res.fields" v-model="formOpen" :title="`${editing ? 'Edit' : 'Tambah'} ${res.title}`" width="720px" destroy-on-close>
+    <el-dialog v-if="res.fields" v-model="formOpen" :title="`${editing ? 'Edit' : 'Tambah'} ${res.title}`" width="720px" destroy-on-close :close-on-click-modal="false">
       <ResourceForm ref="formRef" :fields="res.fields" :record="editing" :server-errors="serverErrors" />
       <template #footer>
         <el-button @click="formOpen = false">Batal</el-button>
-        <el-button type="primary" :loading="saving" @click="submit">Simpan</el-button>
+        <el-button type="primary" :loading="saving" :disabled="formRef?.invalid" @click="submit">Simpan</el-button>
       </template>
     </el-dialog>
 
@@ -247,6 +327,8 @@ async function recalculate(row) {
     />
     <ApiKeyDialog v-model="newKey" />
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
+    <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
+    <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" :group-select="!!res.importGroups" @saved="fetch" />
   </div>
 </template>

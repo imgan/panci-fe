@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.cranium.pancious_mobile",
+      "sha256_cert_fingerprints": [
+        "55:09:70:09:90:A6:BD:85:06:0C:74:EC:A5:67:1C:C0:13:71:C2:1B:F8:78:62:DE:D8:1D:FD:0E:CC:44:4A:97"
+      ]
+    }
+  }
+]

@@ -16,6 +16,9 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true, title: 'Login' } },
+    // Lupa password admin: minta link via email → atur password baru dari link (?token=...)
+    { path: '/lupa-password', name: 'forgot-password', component: () => import('@/views/ForgotPasswordView.vue'), meta: { public: true, title: 'Lupa Password' } },
+    { path: '/atur-password', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue'), meta: { public: true, title: 'Atur Password Baru' } },
     {
       path: '/',
       component: () => import('@/layouts/AdminLayout.vue'),

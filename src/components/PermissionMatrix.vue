@@ -15,6 +15,7 @@ const ACTIONS = [
   { key: 'update', label: 'Ubah' },
   { key: 'delete', label: 'Hapus' },
   { key: 'reveal', label: 'Lihat Key' },
+  { key: 'export', label: 'Export' },
 ];
 
 const rows = computed(() => catalog.value.map((p, i) => ({ ...p, groupStart: i === 0 || catalog.value[i - 1].group !== p.group })));

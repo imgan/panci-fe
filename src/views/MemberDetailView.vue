@@ -3,9 +3,11 @@
 import { computed, onMounted, ref } from 'vue';
 
 import { memberApi } from '@/api';
+import http from '@/api/http';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { useAuthStore } from '@/stores/auth';
-import { date, datetime, num, rupiah } from '@/utils/format';
+import { date, datetime, num, rupiah, toLocalPhone } from '@/utils/format';
 
 const props = defineProps({ id: { type: String, required: true } });
 const auth = useAuthStore();
@@ -26,6 +28,42 @@ onMounted(load);
 const VSTATUS = { ACTIVE: ['Aktif', 'success'], USED: ['Terpakai', 'info'], EXPIRED: ['Kedaluwarsa', 'danger'] };
 const GENDER = { PRIA: 'Pria', WANITA: 'Wanita', LAINNYA: 'Lainnya' };
 const counts = computed(() => member.value?._count ?? {});
+const isExpired = (row) => new Date(row.expiresAt) < new Date();
+// Warna kartu saldo poin mengikuti member card di aplikasi mobile (per tier); default Blue
+const tierTheme = computed(() => {
+  const name = member.value?.tier?.name?.toLowerCase() ?? '';
+  return ['blue', 'silver', 'gold'].find((t) => name.includes(t)) ?? 'blue';
+});
+
+// Daftar tier untuk progress bar ke tier berikutnya (gagal diam-diam bila role tak punya akses tier)
+const tiers = ref([]);
+onMounted(async () => {
+  try {
+    const res = await http.get('/tiers', { params: { limit: 100 }, silent: true });
+    const rows = res.data?.items ?? res.data?.rows ?? res.data;
+    tiers.value = Array.isArray(rows) ? [...rows].sort((a, b) => Number(a.minSpend) - Number(b.minSpend)) : [];
+  } catch {
+    tiers.value = [];
+  }
+});
+
+// Teks & persentase progress, seperti "Spend RpX more to unlock SILVER" di mobile
+const tierProgress = computed(() => {
+  const m = member.value;
+  const spend = Number(m?.spend365 ?? 0);
+  const next = tiers.value.find((t) => Number(t.minSpend) > spend);
+  const upper = (t) => String(t.name).toUpperCase();
+  if (next) {
+    return {
+      percent: Math.min(100, (spend / Number(next.minSpend)) * 100),
+      pre: 'Belanja',
+      amount: rupiah(Number(next.minSpend) - spend),
+      post: `lagi untuk naik ke ${upper(next)}`,
+    };
+  }
+  if (m?.tier && tiers.value.length) return { percent: 100, pre: `Tier ${upper(m.tier)} tercapai · Belanja 365 hari`, amount: rupiah(spend), post: '' };
+  return { percent: 0, pre: 'Belanja 365 hari:', amount: rupiah(spend), post: '' };
+});
 </script>
 
 <template>
@@ -35,6 +73,10 @@ const counts = computed(() => member.value?._count ?? {});
         <el-button text :icon="'ArrowLeft'" @click="$router.push('/members')">Kembali</el-button>
         <h1>{{ member?.fullName ?? 'Member' }}</h1>
         <p v-if="member">{{ member.memberCode }} · Member sejak {{ date(member.createdAt) }}</p>
+        <div v-if="member?.tags?.length || member?.groups?.length" class="member-tags">
+          <el-tag v-for="t in member.tags" :key="`t${t.id}`" size="small" effect="plain" :style="t.color ? { color: t.color, borderColor: t.color } : null">{{ t.name }}</el-tag>
+          <el-tag v-for="g in member.groups" :key="`g${g.id}`" size="small" type="info" effect="light"><el-icon style="vertical-align: -2px"><UserFilled /></el-icon> {{ g.name }}</el-tag>
+        </div>
       </div>
       <el-button v-if="auth.can('members', 'update') && member" type="warning" :icon="'Coin'" @click="adjustOpen = true">Sesuaikan Poin</el-button>
     </div>
@@ -42,17 +84,32 @@ const counts = computed(() => member.value?._count ?? {});
     <template v-if="member">
       <el-row :gutter="16">
         <el-col :xs="24" :lg="8" style="margin-bottom: 16px">
-          <div class="card points">
-            <span>Saldo Poin</span>
-            <strong>{{ num(member.points) }}</strong>
-            <el-tag effect="dark" color="#855300" style="border: none">{{ member.tier?.title ?? 'Tanpa Tier' }}</el-tag>
+          <!-- Kartu saldo poin: meniru member card di aplikasi mobile -->
+          <div class="card points" :class="`tier-${tierTheme}`">
+            <div class="mc-head">
+              <div class="mc-tier">
+                <span class="mc-star" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+                </span>
+                <span>{{ member.tier?.name ?? 'Tanpa Tier' }}</span>
+              </div>
+              <div class="mc-brand">
+                <BrandLogo :height="26" />
+                <span>MEMBER CARD</span>
+              </div>
+            </div>
+            <div class="mc-points">
+              <span>Saldo Poin</span>
+              <strong>{{ num(member.points) }}</strong>
+            </div>
+            <div class="mc-bar"><i :style="{ width: `${tierProgress.percent}%` }" /></div>
+            <span class="mc-text">{{ tierProgress.pre }} <b>{{ tierProgress.amount }}</b> {{ tierProgress.post }}</span>
             <span class="exp">{{ member.pointsExpiry ? `Poin terdekat hangus ${date(member.pointsExpiry)}` : 'Tidak ada poin aktif' }}</span>
-            <span class="exp">Belanja 365 hari: {{ rupiah(member.spend365) }}</span>
           </div>
           <div class="card">
             <el-descriptions :column="1" size="small">
               <el-descriptions-item label="Panggilan">{{ member.nickname ?? '-' }}</el-descriptions-item>
-              <el-descriptions-item label="No. HP">{{ member.phone }}</el-descriptions-item>
+              <el-descriptions-item label="No. Telepon">{{ toLocalPhone(member.phone) || "-" }}</el-descriptions-item>
               <el-descriptions-item label="Email">{{ member.email ?? '-' }}</el-descriptions-item>
               <el-descriptions-item label="Tgl Lahir">{{ date(member.birthDate) }}</el-descriptions-item>
               <el-descriptions-item label="Gender">{{ GENDER[member.gender] ?? '-' }}</el-descriptions-item>
@@ -63,9 +120,6 @@ const counts = computed(() => member.value?._count ?? {});
                 <el-tag :type="member.isActive ? 'success' : 'info'" size="small">{{ member.isActive ? 'Aktif' : 'Nonaktif' }}</el-tag>
               </el-descriptions-item>
             </el-descriptions>
-            <div style="margin-top: 8px">
-              <el-tag v-for="p in member.foodPreferences" :key="p" size="small" style="margin: 0 6px 6px 0">{{ p }}</el-tag>
-            </div>
           </div>
         </el-col>
 
@@ -92,6 +146,25 @@ const counts = computed(() => member.value?._count ?? {});
                     <span :class="row.points > 0 ? 'pts-plus' : 'pts-minus'">{{ row.points > 0 ? '+' : '' }}{{ num(row.points) }}</span>
                   </template>
                 </el-table-column>
+                <!-- Sisa & kedaluwarsa hanya untuk poin masuk (lot): remaining = poin lot yang belum terpakai -->
+                <el-table-column label="Sisa" width="90" align="right">
+                  <template #default="{ row }">
+                    <template v-if="row.remaining != null">{{ num(row.remaining) }}</template>
+                    <span v-else class="muted">-</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="Kedaluwarsa" width="130">
+                  <template #default="{ row }">
+                    <span v-if="!row.expiresAt" class="muted">-</span>
+                    <el-tooltip v-else-if="row.remaining === 0" content="Poin sudah terpakai seluruhnya" placement="top">
+                      <span class="muted">{{ date(row.expiresAt) }}</span>
+                    </el-tooltip>
+                    <el-tooltip v-else-if="isExpired(row)" content="Poin sudah hangus" placement="top">
+                      <span class="pts-minus">{{ date(row.expiresAt) }}</span>
+                    </el-tooltip>
+                    <template v-else>{{ date(row.expiresAt) }}</template>
+                  </template>
+                </el-table-column>
               </el-table>
             </el-tab-pane>
           </el-tabs>
@@ -104,16 +177,85 @@ const counts = computed(() => member.value?._count ?? {});
 </template>
 
 <style scoped lang="scss">
+.member-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
 .points {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #a33900, #cc4900 60%, #e07a1f);
-  border: none;
-  strong { font-size: 36px; letter-spacing: -0.02em; }
-  .exp { font-size: 12px; opacity: 0.8; }
+  color: #1f2a37;
+  border: 1px solid var(--tier-border);
+  background: var(--tier-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  gap: 10px;
+  border-radius: 14px;
+  .exp { font-size: 12px; opacity: 0.7; }
+  .mc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .mc-tier {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tier-accent);
+  }
+  .mc-star {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--tier-border);
+    border-radius: 9px;
+    box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.08);
+    svg { width: 18px; height: 18px; fill: var(--tier-star); stroke: rgba(0, 0, 0, 0.15); stroke-width: 0.6; }
+  }
+  .mc-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    span:last-child { margin-top: 2px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: #1f2a37; }
+  }
+  .mc-points {
+    display: flex;
+    flex-direction: column;
+    span { font-size: 12px; opacity: 0.75; }
+    strong { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+  }
+  .mc-bar {
+    height: 8px;
+    overflow: hidden;
+    background: rgba(90, 100, 115, 0.35);
+    border-radius: 999px;
+    i { display: block; height: 100%; background: #fff; border-radius: inherit; box-shadow: 0 0 4px rgba(255, 255, 255, 0.8); }
+  }
+  .mc-text { font-size: 13px; b { font-weight: 700; } }
+  // Gradien meniru member card di mobile: terang di atas, lebih pekat di bawah
+  &.tier-blue {
+    --tier-accent: #2b5aa8;
+    --tier-star: #7f9cc7;
+    --tier-border: #a9c2e6;
+    --tier-bg: linear-gradient(170deg, #f4f8fe 0%, #dde8f8 55%, #8fb0de 100%);
+  }
+  &.tier-silver {
+    --tier-accent: #6b7280;
+    --tier-star: #8f9bb0;
+    --tier-border: #c9cbd0;
+    --tier-bg: linear-gradient(170deg, #fbfbfc 0%, #e4e5e8 55%, #a9acb2 100%);
+  }
+  &.tier-gold {
+    --tier-accent: #9a6a12;
+    --tier-star: #d39a26;
+    --tier-border: #e6c07a;
+    --tier-bg: linear-gradient(170deg, #fdf1dc 0%, #f4d49a 55%, #e3a64a 100%);
+  }
 }
 h3 { margin: 0 0 12px; font-size: 16px; }
 .page-header h1 { margin-top: 4px; }

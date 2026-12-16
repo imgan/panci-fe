@@ -32,7 +32,29 @@ export function useCrud(endpoint) {
     serverErrors.value = [];
     try {
       const res = id ? await api.update(id, payload) : await api.create(payload);
-      ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
+      // Status push Firebase: tambah notifikasi & terbitkan voucher member (push dengan gambar master voucher)
+      const delivery = ['notifications', 'vouchers'].includes(endpoint) && !id ? res.data?.pushDelivery : null;
+      const saved = endpoint === 'vouchers' ? 'Voucher terbit & notifikasi in-app tersimpan' : 'Notifikasi in-app tersimpan';
+      if (delivery?.status === 'queued') {
+        // Penerima banyak (tag member): data tersimpan, push dikirim server di latar belakang
+        const what = endpoint === 'vouchers' ? 'Voucher terbit' : 'Notifikasi tersimpan';
+        ElMessage.success({ duration: 6000, message: `${what} untuk ${res.data.count} member, push notification sedang dikirim` });
+      } else if (endpoint === 'vouchers' && delivery?.status === 'accepted') {
+        ElMessage.success('Voucher terbit, push notification terkirim ke member');
+      } else if (delivery?.total != null) {
+        // Banyak penerima: ringkasan push per member
+        const names = (delivery.failures ?? []).slice(0, 5).map((f) => f.name ?? `#${f.memberId}`).join(', ');
+        const more = delivery.failures?.length > 5 ? ` +${delivery.failures.length - 5} lainnya` : '';
+        const text = `Notifikasi tersimpan untuk ${delivery.total} member. Push terkirim ke ${delivery.accepted} member`;
+        if (delivery.status === 'accepted') ElMessage.success(text);
+        else ElMessage({ type: 'warning', duration: 8000, message: `${text}, tidak terkirim ke ${delivery.total - delivery.accepted} member (${names}${more})` });
+      } else if (delivery?.status === 'failed') {
+        ElMessage.warning(`${saved}, tetapi push gagal: ${delivery.reason}`);
+      } else if (delivery?.status === 'skipped') {
+        ElMessage.warning(`${saved}, push tidak dikirim: ${delivery.reason}`);
+      } else {
+        ElMessage.success(id ? 'Data berhasil diperbarui' : 'Data berhasil ditambahkan');
+      }
       await fetch();
       return res;
     } catch (e) {
