@@ -554,7 +554,6 @@ export const resources = {
     icon: 'Ticket',
     endpoint: 'vouchers',
     importable: true,
-    importGroups: true,
     columns: [
       { key: 'code', label: 'Kode', width: 140 },
       { key: 'member.fullName', label: 'Member', minWidth: 160 },
@@ -771,9 +770,8 @@ export const resources = {
     subtitle: 'Kirim notifikasi ke member atau broadcast',
     icon: 'Bell',
     endpoint: 'notifications',
-    // Import Excel blast notifikasi; dialog import bisa pilih Group Member
+    // Import Excel blast notifikasi (penerima per baris)
     importable: true,
-    importGroups: true,
     // Notifikasi yang sudah terkirim (push) tidak bisa diedit; hapus lalu kirim ulang bila perlu
     noEdit: true,
     columns: [
