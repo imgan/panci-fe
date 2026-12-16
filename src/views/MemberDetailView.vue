@@ -47,22 +47,29 @@ onMounted(async () => {
   }
 });
 
-// Teks & persentase progress, seperti "Spend RpX more to unlock SILVER" di mobile
+// Teks & persentase progress, sama seperti member card di mobile: tier berikutnya = tier di atas tier member saat ini
+// (bukan dari belanja 365 hari, karena tier member hasil migrasi bisa lebih tinggi dari belanjanya)
 const tierProgress = computed(() => {
   const m = member.value;
   const spend = Number(m?.spend365 ?? 0);
-  const next = tiers.value.find((t) => Number(t.minSpend) > spend);
   const upper = (t) => String(t.name).toUpperCase();
-  if (next) {
-    return {
-      percent: Math.min(100, (spend / Number(next.minSpend)) * 100),
-      pre: 'Belanja',
-      amount: rupiah(Number(next.minSpend) - spend),
-      post: `lagi untuk naik ke ${upper(next)}`,
-    };
+  if (!tiers.value.length) return { percent: 0, pre: 'Belanja 365 hari:', amount: rupiah(spend), post: '' };
+  const tierId = m?.tier?.id ?? m?.tierId;
+  const current = tiers.value.find((t) => t.id === tierId);
+  const floor = Number(current?.minSpend ?? 0);
+  const next = tiers.value.find((t) => Number(t.minSpend) > (current ? floor : -1));
+  // Tier tertinggi: progress penuh (max / max)
+  if (!next) {
+    const max = Number(current?.minSpend ?? spend);
+    return { percent: 100, pre: `Tier tertinggi ${upper(current ?? m.tier)} ·`, amount: `${rupiah(max)} / ${rupiah(max)}`, post: '' };
   }
-  if (m?.tier && tiers.value.length) return { percent: 100, pre: `Tier ${upper(m.tier)} tercapai · Belanja 365 hari`, amount: rupiah(spend), post: '' };
-  return { percent: 0, pre: 'Belanja 365 hari:', amount: rupiah(spend), post: '' };
+  const span = Math.max(1, Number(next.minSpend) - floor);
+  return {
+    percent: Math.min(100, Math.max(0, ((spend - floor) / span) * 100)),
+    pre: 'Belanja',
+    amount: rupiah(Math.max(0, Number(next.minSpend) - spend)),
+    post: `lagi untuk naik ke ${upper(next)}`,
+  };
 });
 </script>
 
