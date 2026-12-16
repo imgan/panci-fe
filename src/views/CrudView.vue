@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
 
-import { apiKeyApi, challengeApi, exportApi, voucherApi } from '@/api';
+import { apiKeyApi, challengeApi, exportApi, notificationApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
 import ApiKeyDialog from '@/components/ApiKeyDialog.vue';
 import AssignMemberDialog from '@/components/AssignMemberDialog.vue';
@@ -124,6 +124,19 @@ async function regenerate(row) {
 async function revealKey(row) {
   const res = await apiKeyApi.reveal(row.id);
   newKey.value = { ...res.data, revealed: true };
+}
+
+// Kirim ulang push notifikasi (pribadi → perangkat member, broadcast → semua member sesuai topik)
+async function resendPush(row) {
+  const target = row.member ? `${row.member.fullName} (${row.member.memberCode})` : 'semua member';
+  await ElMessageBox.confirm(`Kirim ulang push "${row.title}" ke ${target}? Notifikasi in-app tidak diduplikasi.`, 'Kirim Ulang Push', {
+    type: 'warning',
+    confirmButtonText: 'Kirim Ulang',
+    cancelButtonText: 'Batal',
+  });
+  const d = (await notificationApi.resend(row.id)).data?.pushDelivery;
+  if (d?.status === 'accepted') ElMessage.success(`Push terkirim ulang ke ${d.recipients} perangkat`);
+  else ElMessage.warning(`Push tidak terkirim: ${d?.reason ?? 'unknown'}`);
 }
 
 async function markUsed(row) {
@@ -263,6 +276,9 @@ async function recalculate(row) {
                 <el-button :icon="'RefreshRight'" circle size="small" type="warning" plain @click="regenerate(row)" />
               </el-tooltip>
             </template>
+            <el-tooltip v-if="resourceKey === 'notifications' && canCreate" content="Kirim Ulang Push">
+              <el-button :icon="'Promotion'" circle size="small" type="primary" plain @click="resendPush(row)" />
+            </el-tooltip>
             <el-tooltip v-if="resourceKey === 'challenges' && auth.can('challenge-progress')" content="Lihat Progres Member">
               <el-button :icon="'DataLine'" circle size="small" type="success" plain @click="router.push({ path: '/challenge-progress', query: { challengeId: row.id } })" />
             </el-tooltip>

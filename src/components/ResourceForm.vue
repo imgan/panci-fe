@@ -190,7 +190,7 @@ defineExpose({ submit, reset, invalid });
             autocomplete="off"
             :placeholder="ph(f)"
           />
-          <el-input v-else-if="f.type === 'text'" v-model="model[f.key]" :placeholder="ph(f)" clearable autocomplete="off" />
+          <el-input v-else-if="f.type === 'text'" v-model="model[f.key]" :placeholder="ph(f)" :maxlength="f.maxlength" :show-word-limit="!!f.maxlength" clearable autocomplete="off" />
           <el-input
             v-else-if="f.type === 'password'"
             v-model="model[f.key]"

@@ -75,6 +75,11 @@ export const rewardApi = {
   redeem: (id, memberId) => http.post(`/rewards/${id}/redeem`, { memberId }),
 };
 
+// Kirim ulang push notifikasi yang sudah ada (tanpa duplikasi notifikasi in-app)
+export const notificationApi = {
+  resend: (id) => http.post(`/notifications/${id}/resend`, null, { timeout: 120000 }),
+};
+
 export const voucherApi = {
   ...resourceApi('vouchers'),
   markUsed: (id) => http.patch(`/vouchers/${id}/use`),

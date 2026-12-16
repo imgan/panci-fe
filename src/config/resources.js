@@ -180,6 +180,7 @@ const AUDIT_ACTIONS = [
   { label: 'Import Excel', value: 'IMPORT', color: 'primary' },
   { label: 'Export Excel', value: 'EXPORT', color: 'warning' },
   { label: 'Jalankan Job', value: 'RUN_JOB', color: 'warning' },
+  { label: 'Kirim Ulang Push', value: 'RESEND_PUSH', color: 'primary' },
 ];
 const AUDIT_RESOURCES = [
   ['auth', 'Autentikasi'], ['members', 'Member'], ['member-groups', 'Group Member'], ['member-tags', 'Tag Member'], ['tiers', 'Tier'], ['merchants', 'Outlet'], ['rewards', 'Reward'], ['vouchers', 'Voucher'],
@@ -779,6 +780,8 @@ export const resources = {
       { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 200 },
       { key: 'body', label: 'Isi', minWidth: 260 },
+      { key: 'ctaText', label: 'CTA', minWidth: 180 },
+      { key: 'footer', label: 'Footer', minWidth: 160 },
       { key: 'type', label: 'Tipe', width: 110, type: 'enum', options: NOTIF_TYPES },
       { key: 'member.fullName', label: 'Penerima', width: 170, empty: 'Broadcast' },
       { key: 'isRead', label: 'Dibaca', width: 90, type: 'bool', trueLabel: 'Ya', falseLabel: 'Belum' },
@@ -798,6 +801,27 @@ export const resources = {
         tooltip: 'Tampil sebagai gambar besar di push notification (Firebase) dan di daftar notifikasi aplikasi',
       },
       { key: 'body', label: 'Isi Pesan', type: 'textarea', required: true, full: true },
+      // CTA & footer opsional: muncul setelah gambar berhasil diupload
+      {
+        key: 'ctaText',
+        label: 'CTA',
+        type: 'text',
+        full: true,
+        maxlength: 100,
+        showIf: (m) => !!m.imageUrl,
+        placeholder: 'Opsional, mis. Daftar sekarang di website kami',
+        tooltip: 'Baris ajakan di akhir isi pesan (push & daftar notifikasi aplikasi)',
+      },
+      {
+        key: 'footer',
+        label: 'Footer',
+        type: 'text',
+        full: true,
+        maxlength: 60,
+        showIf: (m) => !!m.imageUrl,
+        placeholder: 'Opsional, mis. Pancious · Pesan otomatis',
+        tooltip: 'Teks kecil di bawah isi pesan, maks. 60 karakter',
+      },
       { key: 'type', label: 'Tipe', type: 'select', options: NOTIF_TYPE_OPTIONS, default: 'SYSTEM' },
       // Boleh pilih banyak member (satu notifikasi per member)
       {
