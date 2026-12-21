@@ -890,8 +890,13 @@ export const resources = {
       { key: 'total', label: 'Total', width: 130, type: 'currency', sortable: true },
       { key: 'pointsEarned', label: 'Poin', width: 90, type: 'number' },
       { key: 'paymentMethod', label: 'Pembayaran', minWidth: 160 },
+      { key: 'isSuspicious', label: 'Mencurigakan', width: 130, type: 'bool', trueLabel: 'Mencurigakan', falseLabel: '-', trueType: 'danger' },
     ],
-    filters: [{ key: 'merchantId', label: 'Outlet', ...merchantRel }, { key: 'memberId', label: 'Member', ...memberRel, preload: false }],
+    filters: [
+      { key: 'merchantId', label: 'Outlet', ...merchantRel },
+      { key: 'memberId', label: 'Member', ...memberRel, preload: false },
+      { key: 'isSuspicious', label: 'Mencurigakan', type: 'select', options: [{ label: 'Mencurigakan', value: 'true' }, { label: 'Normal', value: 'false' }] },
+    ],
   },
 
   'esb-transactions': {
