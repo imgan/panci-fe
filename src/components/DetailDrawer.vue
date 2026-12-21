@@ -47,6 +47,7 @@ const LABELS = {
   isActive: 'Aktif',
   isRead: 'Dibaca',
   isVoid: 'Void',
+  isSuspicious: 'Mencurigakan',
   isSystem: 'Role Sistem',
   featured: 'Featured',
   limited: 'Promo Terbatas',

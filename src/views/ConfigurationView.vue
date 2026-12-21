@@ -13,7 +13,7 @@ const canUpdate = computed(() => auth.can('configuration', 'update'));
 const loading = ref(true);
 const saving = ref(false);
 const saved = ref(null);
-const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
+const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, voucherDailyUseLimit: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
 
 const SOCIALS = [
   { value: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/pancious' },
@@ -28,6 +28,7 @@ const moveSocial = (i, d) => form.contactSocials.splice(i + d, 0, ...form.contac
 const payload = () => ({
   pointEarnRate: form.pointEarnRate,
   birthdayMinRegisteredDays: form.birthdayMinRegisteredDays,
+  voucherDailyUseLimit: form.voucherDailyUseLimit,
   contactPhone: form.contactPhone.trim() || null,
   contactEmail: form.contactEmail.trim() || null,
   contactWebsite: form.contactWebsite.trim() || null,
@@ -37,6 +38,7 @@ const snapshot = (d) =>
   JSON.stringify({
     pointEarnRate: d.pointEarnRate,
     birthdayMinRegisteredDays: d.birthdayMinRegisteredDays,
+    voucherDailyUseLimit: d.voucherDailyUseLimit,
     contactPhone: d.contactPhone || null,
     contactEmail: d.contactEmail || null,
     contactWebsite: d.contactWebsite || null,
@@ -46,7 +48,7 @@ const dirty = computed(() => saved.value && snapshot(payload()) !== snapshot(sav
 const urlOk = (u) => /^https?:\/\/\S+\.\S+/.test(u.trim());
 const emailOk = computed(() => !form.contactEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim()));
 const invalid = computed(
-  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
+  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || form.voucherDailyUseLimit == null || form.voucherDailyUseLimit < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
 );
 
 // Contoh perhitungan untuk admin
@@ -56,6 +58,7 @@ function apply(data) {
   saved.value = data;
   form.pointEarnRate = data.pointEarnRate;
   form.birthdayMinRegisteredDays = data.birthdayMinRegisteredDays;
+  form.voucherDailyUseLimit = data.voucherDailyUseLimit ?? 2;
   form.contactPhone = data.contactPhone ?? '';
   form.contactEmail = data.contactEmail ?? '';
   form.contactWebsite = data.contactWebsite ?? '';
@@ -124,6 +127,25 @@ async function save() {
               Contoh: ulang tahun 24 Nov → member harus terdaftar paling lambat <strong>{{ form.birthdayMinRegisteredDays }} hari sebelumnya</strong>.
             </template>
             <template v-else>0 = semua member dapat voucher ulang tahun, kapan pun mendaftar.</template>
+          </p>
+        </section>
+
+        <el-divider />
+
+        <section class="config-section">
+          <h3>Batas Pemakaian Voucher</h3>
+          <p class="muted">Jumlah maksimal voucher yang bisa dipakai satu member dalam sehari. Hitungan direset setiap pukul 00:00 WIB.</p>
+          <el-form-item label="Maksimal voucher per member per hari">
+            <div class="inline">
+              <el-input-number v-model="form.voucherDailyUseLimit" :min="0" :max="100" :step="1" controls-position="right" style="width: 160px" />
+              <span class="muted">voucher</span>
+            </div>
+          </el-form-item>
+          <p v-if="form.voucherDailyUseLimit != null" class="example">
+            <template v-if="form.voucherDailyUseLimit > 0">
+              Setelah <strong>{{ form.voucherDailyUseLimit }} voucher</strong> terpakai hari ini, voucher lain di My Vouchers tampil abu-abu dan ditolak di POS sampai besok.
+            </template>
+            <template v-else>0 = tanpa batas.</template>
           </p>
         </section>
 

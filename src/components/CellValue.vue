@@ -52,7 +52,7 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
     <el-progress :percentage="col.progress(row).percent" :stroke-width="8" :show-text="false" color="#2a78d6" />
     <span>{{ col.progress(row).percent }}% · {{ col.progress(row).text }}</span>
   </div>
-  <el-tag v-else-if="col.type === 'bool'" :type="value ? 'success' : 'info'" size="small" effect="light">
+  <el-tag v-else-if="col.type === 'bool'" :type="value ? col.trueType ?? 'success' : 'info'" size="small" effect="light">
     {{ value ? col.trueLabel ?? 'Aktif' : col.falseLabel ?? 'Nonaktif' }}
   </el-tag>
   <el-tag v-else-if="col.type === 'enum'" :type="option?.color ?? 'info'" size="small">{{ option?.label ?? value }}</el-tag>
