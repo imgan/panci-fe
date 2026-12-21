@@ -67,6 +67,13 @@ export const reportApi = {
   export: (type, params) => http.get(`/reports/${type}/export`, { params, responseType: 'blob', silent: true, timeout: 180000 }),
 };
 
+// Anggota Tag / Group Member (endpoint = 'member-tags' | 'member-groups'); import Excel lewat importApi dengan endpoint `${endpoint}/${id}/members`
+export const memberCollectionApi = (endpoint) => ({
+  list: (id, params) => http.get(`/${endpoint}/${id}/members`, { params }),
+  add: (id, memberIds) => http.post(`/${endpoint}/${id}/members`, { memberIds }),
+  remove: (id, memberIds) => http.delete(`/${endpoint}/${id}/members`, { data: { memberIds } }),
+});
+
 export const challengeApi = { recalculate: (id) => http.post(`/challenges/${id}/recalculate`) };
 export const esbTransactionApi = { assignMember: (id, memberId) => http.post(`/esb-transactions/${id}/assign-member`, { memberId }) };
 

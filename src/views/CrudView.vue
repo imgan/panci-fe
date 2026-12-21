@@ -13,6 +13,7 @@ import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
 import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
+import MemberCollectionDialog from '@/components/MemberCollectionDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
 import { useCrud } from '@/composables/useCrud';
@@ -58,6 +59,14 @@ const redeemReward = ref(null);
 const assignTx = ref(null);
 const canAssign = (row) => props.resourceKey === 'esb-transactions' && row.statusId === 8 && ['NON_MEMBER', 'MEMBER_NOT_FOUND'].includes(row.processStatus) && auth.can('esb-transactions', 'update');
 // E-Receipt: pintasan ke transaksi POS yang belum punya member
+// Tag / Group Member: kelola anggota dari menu masing-masing
+const isMemberCollection = computed(() => ['member-tags', 'member-groups'].includes(props.resourceKey));
+const collectionRow = ref(null);
+const collectionOpen = ref(false);
+const openCollection = (row) => {
+  collectionRow.value = row;
+  collectionOpen.value = true;
+};
 const showUnassigned = computed(() => props.resourceKey === 'receipts' && auth.can('esb-transactions', 'update'));
 
 let searchTimer;
@@ -282,6 +291,9 @@ async function recalculate(row) {
             <el-tooltip v-if="resourceKey === 'challenges' && auth.can('challenge-progress')" content="Lihat Progres Member">
               <el-button :icon="'DataLine'" circle size="small" type="success" plain @click="router.push({ path: '/challenge-progress', query: { challengeId: row.id } })" />
             </el-tooltip>
+            <el-tooltip v-if="isMemberCollection" content="Anggota">
+              <el-button :icon="'User'" circle size="small" type="success" plain @click="openCollection(row)" />
+            </el-tooltip>
             <el-tooltip v-if="canAssign(row)" content="Tetapkan Member">
               <el-button :icon="'UserFilled'" circle size="small" type="primary" plain @click="assignTx = row" />
             </el-tooltip>
@@ -329,6 +341,7 @@ async function recalculate(row) {
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
+    <MemberCollectionDialog v-if="isMemberCollection" v-model="collectionOpen" :endpoint="res.endpoint" :record="collectionRow" :can-edit="auth.can(resourceKey, 'update')" @changed="fetch" />
     <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" :group-select="!!res.importGroups" @saved="fetch" />
   </div>
 </template>

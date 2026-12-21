@@ -267,7 +267,7 @@ export const resources = {
 
   'member-groups': {
     title: 'Group Member',
-    subtitle: 'Daftar penerima yang bisa dipakai ulang untuk blast notifikasi & voucher (form & import Excel). Anggota diatur dari menu Member',
+    subtitle: 'Daftar penerima yang bisa dipakai ulang untuk blast notifikasi & voucher. Klik ikon Anggota untuk melihat, menambah, mengeluarkan & import member',
     icon: 'UserFilled',
     endpoint: 'member-groups',
     columns: [
@@ -284,7 +284,7 @@ export const resources = {
 
   'member-tags': {
     title: 'Tag Member',
-    subtitle: 'Kelompokkan member (mis. VIP, Karyawan) untuk target notifikasi & voucher member',
+    subtitle: 'Kelompokkan member (mis. VIP, Karyawan) untuk target notifikasi & voucher. Klik ikon Anggota untuk mengelola member',
     icon: 'CollectionTag',
     endpoint: 'member-tags',
     columns: [
@@ -522,9 +522,6 @@ export const resources = {
       { key: 'imageUrl', label: 'Gambar Voucher', type: 'image', folder: 'vouchers', required: true, hint: 'PNG / JPG / WEBP, maks. 2 MB, rasio 16:9' },
       { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
       { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
-      { key: 'printFrontKitchen', label: 'Printer Front Kitchen', type: 'switch', default: false, showIf: isType('ITEM'), tooltip: 'Routing printer item voucher di POS (dikirim sebagai printRouting)' },
-      { key: 'printBackKitchen', label: 'Printer Back Kitchen', type: 'switch', default: false, showIf: isType('ITEM'), tooltip: 'Routing printer item voucher di POS (dikirim sebagai printRouting)' },
-      { key: 'printBar', label: 'Printer Bar', type: 'switch', default: false, showIf: isType('ITEM'), tooltip: 'Routing printer item voucher di POS (dikirim sebagai printRouting)' },
       { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
       { key: 'maxDiscount', label: 'Maksimal Potongan (opsional)', type: 'currency', showIf: isType('DISCOUNT'), tooltip: 'Mis. 10% s/d Rp100.000; kosong = tanpa batas. Atur juga batas yang sama di promotion code ESB' },
       { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
