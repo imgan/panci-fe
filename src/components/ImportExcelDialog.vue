@@ -55,7 +55,7 @@ async function downloadTemplate() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `template-import-${props.endpoint}.xlsx`;
+    a.download = `template-import-${props.endpoint.replace(/\//g, '-')}.xlsx`;
     document.body.appendChild(a);
     a.click();
     a.remove();
