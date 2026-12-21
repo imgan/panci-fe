@@ -378,6 +378,7 @@ export const resources = {
       { key: 'brand.name', label: 'Brand', width: 130, empty: '-' },
       { key: 'city.name', label: 'Kota', width: 130, empty: '-' },
       { key: 'mapsUrl', label: 'Google Maps', width: 120, format: (v) => (v ? 'Ada' : '-') },
+      { key: 'whatsapp', label: 'WhatsApp', width: 150, format: (v) => (v ? toLocalPhone(v) : '-') },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool' },
     ],
     filters: [
@@ -396,6 +397,7 @@ export const resources = {
       { key: 'address', label: 'Alamat', type: 'textarea', required: true, full: true },
       { key: 'openHours', label: 'Jam Buka', type: 'text', placeholder: '10:00 - 22:00' },
       { key: 'phone', label: 'Telepon', type: 'text', placeholder: '021-1234567' },
+      { key: 'whatsapp', label: 'No. WhatsApp', type: 'text', placeholder: '081234567890', tooltip: 'Nomor HP WhatsApp outlet (08xx / 62xx / +62). Di aplikasi jadi tombol chat WhatsApp; kosong = tidak ditampilkan' },
       {
         key: 'mapsUrl',
         label: 'Link Google Maps',
