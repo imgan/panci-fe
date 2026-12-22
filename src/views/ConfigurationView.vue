@@ -13,7 +13,7 @@ const canUpdate = computed(() => auth.can('configuration', 'update'));
 const loading = ref(true);
 const saving = ref(false);
 const saved = ref(null);
-const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, voucherDailyUseLimit: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
+const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, voucherDailyUseLimit: null, memberQrTtlMinutes: null, memberQrPosGraceMinutes: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
 
 const SOCIALS = [
   { value: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/pancious' },
@@ -29,6 +29,8 @@ const payload = () => ({
   pointEarnRate: form.pointEarnRate,
   birthdayMinRegisteredDays: form.birthdayMinRegisteredDays,
   voucherDailyUseLimit: form.voucherDailyUseLimit,
+  memberQrTtlMinutes: form.memberQrTtlMinutes,
+  memberQrPosGraceMinutes: form.memberQrPosGraceMinutes,
   contactPhone: form.contactPhone.trim() || null,
   contactEmail: form.contactEmail.trim() || null,
   contactWebsite: form.contactWebsite.trim() || null,
@@ -39,6 +41,8 @@ const snapshot = (d) =>
     pointEarnRate: d.pointEarnRate,
     birthdayMinRegisteredDays: d.birthdayMinRegisteredDays,
     voucherDailyUseLimit: d.voucherDailyUseLimit,
+    memberQrTtlMinutes: d.memberQrTtlMinutes,
+    memberQrPosGraceMinutes: d.memberQrPosGraceMinutes,
     contactPhone: d.contactPhone || null,
     contactEmail: d.contactEmail || null,
     contactWebsite: d.contactWebsite || null,
@@ -48,7 +52,7 @@ const dirty = computed(() => saved.value && snapshot(payload()) !== snapshot(sav
 const urlOk = (u) => /^https?:\/\/\S+\.\S+/.test(u.trim());
 const emailOk = computed(() => !form.contactEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim()));
 const invalid = computed(
-  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || form.voucherDailyUseLimit == null || form.voucherDailyUseLimit < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
+  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || form.voucherDailyUseLimit == null || form.voucherDailyUseLimit < 0 || !(form.memberQrTtlMinutes >= 1) || form.memberQrPosGraceMinutes == null || form.memberQrPosGraceMinutes < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
 );
 
 // Contoh perhitungan untuk admin
@@ -59,6 +63,8 @@ function apply(data) {
   form.pointEarnRate = data.pointEarnRate;
   form.birthdayMinRegisteredDays = data.birthdayMinRegisteredDays;
   form.voucherDailyUseLimit = data.voucherDailyUseLimit ?? 2;
+  form.memberQrTtlMinutes = data.memberQrTtlMinutes ?? 1;
+  form.memberQrPosGraceMinutes = data.memberQrPosGraceMinutes ?? 1;
   form.contactPhone = data.contactPhone ?? '';
   form.contactEmail = data.contactEmail ?? '';
   form.contactWebsite = data.contactWebsite ?? '';
@@ -152,6 +158,31 @@ async function save() {
         <el-divider />
 
         <section class="config-section">
+          <h3>QR Member</h3>
+          <p class="muted">Keamanan QR member card di aplikasi: QR hanya berlaku sebentar sejak dibuka / di-refresh, agar screenshot QR lama tidak bisa dipakai orang lain di kasir.</p>
+          <div class="inline-fields">
+            <el-form-item label="Masa berlaku QR">
+              <div class="inline">
+                <el-input-number v-model="form.memberQrTtlMinutes" :min="1" :max="60" :step="1" controls-position="right" style="width: 160px" />
+                <span class="muted">menit</span>
+              </div>
+            </el-form-item>
+            <el-form-item label="Toleransi di POS setelah QR habis">
+              <div class="inline">
+                <el-input-number v-model="form.memberQrPosGraceMinutes" :min="0" :max="60" :step="1" controls-position="right" style="width: 160px" />
+                <span class="muted">menit</span>
+              </div>
+            </el-form-item>
+          </div>
+          <p v-if="form.memberQrTtlMinutes >= 1 && form.memberQrPosGraceMinutes != null" class="example">
+            QR di aplikasi berlaku <strong>{{ form.memberQrTtlMinutes }} menit</strong> sejak dibuka / di-refresh. Kasir masih bisa mencari member dari scan QR sampai
+            <strong>{{ form.memberQrTtlMinutes + form.memberQrPosGraceMinutes }} menit</strong>; setelah itu POS menjawab "Member not found" dan member perlu refresh QR. Pencarian lewat No. HP tidak dibatasi.
+          </p>
+        </section>
+
+        <el-divider />
+
+        <section class="config-section">
           <h3>Contact Us</h3>
           <p class="muted">Tampil di halaman Profile → Contact Us aplikasi mobile. Kolom kosong = baris tidak ditampilkan.</p>
           <div class="grid">
@@ -194,6 +225,11 @@ async function save() {
 </template>
 
 <style scoped>
+.inline-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+}
 .config-card {
   max-width: 760px;
 }
