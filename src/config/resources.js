@@ -882,7 +882,8 @@ export const resources = {
     columns: [
       { key: 'invoice', label: 'Invoice', width: 190 },
       { key: 'transactedAt', label: 'Waktu', width: 170, type: 'datetime', sortable: true },
-      { key: 'member.fullName', label: 'Member', minWidth: 160 },
+      // Nama member bisa diklik → halaman Detail Member (tabel & drawer detail)
+      { key: 'member.fullName', label: 'Member', minWidth: 160, link: { to: (r) => (r.memberId ? `/members/${r.memberId}` : null), resource: 'members' } },
       { key: 'merchant.name', label: 'Outlet', minWidth: 160 },
       { key: 'total', label: 'Total', width: 130, type: 'currency', sortable: true },
       { key: 'pointsEarned', label: 'Poin', width: 90, type: 'number' },
