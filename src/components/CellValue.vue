@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 
 import { assetUrl } from '@/api/http';
 import noImage from '@/assets/no-image.svg';
+import { useAuthStore } from '@/stores/auth';
 import * as f from '@/utils/format';
 
 // preview: gambar bisa diklik (ikon mata) untuk dibuka fullscreen — dipakai di drawer detail
@@ -13,10 +14,18 @@ const value = computed(() => f.getPath(props.row, props.col.key));
 const viewer = ref(false);
 const broken = ref(false);
 const option = computed(() => props.col.options?.find((o) => o.value === value.value));
+// col.link = { to: (row) => path | null, resource }: nilai jadi link (mis. nama member → detail member) bila admin punya akses view ke resource tujuan
+const auth = useAuthStore();
+const linkTo = computed(() => {
+  const l = props.col.link;
+  if (!l || value.value == null || value.value === '' || (l.resource && !auth.can(l.resource))) return null;
+  return l.to(props.row) || null;
+});
 </script>
 
 <template>
-  <template v-if="col.format">{{ col.format(value, row) }}</template>
+  <router-link v-if="linkTo" :to="linkTo" class="cell-link" @click.stop>{{ col.format ? col.format(value, row) : value }}</router-link>
+  <template v-else-if="col.format">{{ col.format(value, row) }}</template>
   <template v-else-if="col.type === 'image' && preview && value && !broken">
     <button type="button" class="thumb-preview" title="Lihat gambar" @click="viewer = true">
       <img :src="assetUrl(value)" alt="" class="thumb lg" @error="broken = true" />
@@ -73,6 +82,14 @@ const option = computed(() => props.col.options?.find((o) => o.value === value.v
 </template>
 
 <style scoped>
+.cell-link {
+  color: var(--el-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cell-link:hover {
+  text-decoration: underline;
+}
 .tag-list {
   display: inline-flex;
   flex-wrap: wrap;
