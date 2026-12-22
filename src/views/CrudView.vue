@@ -335,6 +335,7 @@ async function recalculate(row) {
       :record="detail"
       :columns="res.columns"
       :json-fields="res.jsonFields ?? []"
+      :curl="res.curl ?? null"
       :size="res.drawerSize ?? '520px'"
     />
     <ApiKeyDialog v-model="newKey" />
