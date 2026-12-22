@@ -865,7 +865,8 @@ export const resources = {
     readOnly: true,
     columns: [
       { key: 'createdAt', label: 'Waktu', width: 170, type: 'datetime', sortable: true },
-      { key: 'member.fullName', label: 'Member', minWidth: 160 },
+      // Nama member bisa diklik → halaman Detail Member (tabel & drawer detail)
+      { key: 'member.fullName', label: 'Member', minWidth: 160, link: { to: (r) => (r.memberId ? `/members/${r.memberId}` : null), resource: 'members' } },
       { key: 'type', label: 'Tipe', width: 130, type: 'enum', options: TX_TYPES },
       { key: 'title', label: 'Keterangan', minWidth: 240 },
       { key: 'info', label: 'Info', minWidth: 160 },
