@@ -123,6 +123,15 @@ const tierProgress = computed(() => {
               <el-descriptions-item label="Referral">{{ member.referralCode ?? '-' }}</el-descriptions-item>
               <el-descriptions-item label="Login Terakhir">{{ member.lastLoginAt ? datetime(member.lastLoginAt) : 'Belum pernah' }}</el-descriptions-item>
               <el-descriptions-item label="Update Password">{{ member.passwordChangedAt ? datetime(member.passwordChangedAt) : 'Belum diset' }}</el-descriptions-item>
+              <el-descriptions-item label="QR Berlaku s/d">
+                <template v-if="member.qrExpiresAt">
+                  {{ datetime(member.qrExpiresAt) }}
+                  <el-tag :type="new Date(member.qrExpiresAt) > new Date() ? 'success' : 'info'" size="small" style="margin-left: 6px">
+                    {{ new Date(member.qrExpiresAt) > new Date() ? 'Berlaku' : 'Kedaluwarsa' }}
+                  </el-tag>
+                </template>
+                <template v-else>Belum pernah dibuka</template>
+              </el-descriptions-item>
               <el-descriptions-item label="Status">
                 <el-tag :type="member.isActive ? 'success' : 'info'" size="small">{{ member.isActive ? 'Aktif' : 'Nonaktif' }}</el-tag>
               </el-descriptions-item>
