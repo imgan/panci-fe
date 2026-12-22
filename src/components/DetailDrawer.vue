@@ -14,6 +14,8 @@ const props = defineProps({
   columns: { type: Array, default: () => [] },
   // Field yang ditampilkan sebagai raw JSON (mis. request/response API): [{ key, label }]
   jsonFields: { type: Array, default: () => [] },
+  // (record) => string perintah cURL; diisi = tombol "Copy as cURL" di samping tombol Salin (mis. Log API ESB)
+  curl: { type: Function, default: null },
   size: { type: String, default: '520px' },
 });
 const emit = defineEmits(['update:modelValue']);
@@ -24,6 +26,15 @@ const jsonBlocks = computed(() =>
     .filter((j) => props.record && props.record[j.key] != null)
     .map((j) => ({ ...j, text: typeof props.record[j.key] === 'string' ? props.record[j.key] : JSON.stringify(props.record[j.key], null, 2) })),
 );
+const curlText = computed(() => (props.curl && props.record ? props.curl(props.record) : null));
+async function copyCurl() {
+  try {
+    await navigator.clipboard.writeText(curlText.value);
+    ElMessage.success('cURL disalin. Ganti <API_KEY> dengan API key sebelum dijalankan');
+  } catch {
+    ElMessage.warning('Gagal menyalin, salin manual');
+  }
+}
 async function copyJson(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -164,7 +175,10 @@ const changeRows = computed(() => {
       <div v-for="j in jsonBlocks" :key="j.key" class="json-block">
         <div class="json-head">
           <h4>{{ j.label }}</h4>
-          <el-button size="small" :icon="'DocumentCopy'" @click="copyJson(j.text)">Salin</el-button>
+          <div class="json-actions">
+            <el-button v-if="curlText" size="small" :icon="'Promotion'" @click="copyCurl">Copy as cURL</el-button>
+            <el-button size="small" :icon="'DocumentCopy'" @click="copyJson(j.text)">Salin</el-button>
+          </div>
         </div>
         <pre class="json">{{ j.text }}</pre>
       </div>
@@ -212,6 +226,10 @@ const changeRows = computed(() => {
 <style scoped>
 .json-block {
   margin-top: 16px;
+}
+.json-actions {
+  display: flex;
+  gap: 6px;
 }
 .json-head {
   display: flex;

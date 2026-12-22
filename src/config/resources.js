@@ -1,6 +1,7 @@
 // Definisi resource CMS: endpoint, kolom tabel, filter & field form (dipakai CrudView generik)
 import dayjs from 'dayjs';
 
+import { buildCurl } from '@/utils/curl';
 import { date as fmtDate, num, rupiah, toLocalPhone } from '@/utils/format';
 
 const BOOL_FILTER = [{ label: 'Aktif', value: 'true' }, { label: 'Nonaktif', value: 'false' }];
@@ -932,13 +933,15 @@ export const resources = {
     endpoint: 'esb-logs',
     readOnly: true,
     drawerSize: '760px',
-    // Ditampilkan sebagai raw JSON di drawer detail
+    // Ditampilkan sebagai raw JSON di drawer detail; Request Body paling bawah (hanya tampil bila ada, mis. POST burn / transaction)
     jsonFields: [
-      { key: 'requestBody', label: 'Request Body' },
       { key: 'responseBody', label: 'Response Body' },
       { key: 'query', label: 'Query Params' },
       { key: 'requestHeaders', label: 'Request Headers' },
+      { key: 'requestBody', label: 'Request Body' },
     ],
+    // Tombol "Copy as cURL" di drawer detail (API key diganti placeholder <API_KEY>)
+    curl: buildCurl,
     columns: [
       { key: 'createdAt', label: 'Waktu', width: 170, type: 'datetime', sortable: true },
       { key: 'method', label: 'Method', width: 90, type: 'enum', options: HTTP_METHODS },
