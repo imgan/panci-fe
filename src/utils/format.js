@@ -1,13 +1,20 @@
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
 
+dayjs.extend(utc);
+dayjs.extend(timezone);
 dayjs.locale('id');
+
+// Jam selalu ditampilkan dalam WIB (GMT+7), apa pun zona waktu browser admin
+const WIB = 'Asia/Jakarta';
 
 // Helper format tampilan angka, uang & tanggal
 export const num = (v) => (v == null ? '-' : Number(v).toLocaleString('id-ID'));
 export const rupiah = (v) => (v == null ? '-' : `Rp ${num(v)}`);
 export const date = (v) => (v ? dayjs(v).format('DD MMM YYYY') : '-');
-export const datetime = (v) => (v ? dayjs(v).format('DD MMM YYYY, HH:mm') : '-');
+export const datetime = (v) => (v ? dayjs(v).tz(WIB).format('DD MMM YYYY, HH:mm') : '-');
 // Angka ringkas untuk sumbu grafik & kartu: 1.250.000 → "1,3 jt", 45.000 → "45 rb"
 export function compact(v) {
   const n = Number(v ?? 0);
