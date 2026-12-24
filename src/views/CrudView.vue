@@ -12,6 +12,7 @@ import AssignMemberDialog from '@/components/AssignMemberDialog.vue';
 import RedeemRewardDialog from '@/components/RedeemRewardDialog.vue';
 import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
+import ExportDialog from '@/components/ExportDialog.vue';
 import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
 import MemberCollectionDialog from '@/components/MemberCollectionDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
@@ -153,12 +154,39 @@ async function markUsed(row) {
   fetch();
 }
 
+// Parameter export = search / filter / sort tabel yang sedang aktif (semua halaman)
+function exportParams() {
+  const params = { search: query.search || undefined, sort: query.sort, order: query.order };
+  for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+  return params;
+}
+// Ringkasan filter aktif untuk popup export, mis. ["Cari: gmail", "Tier"]
+function exportFilterLabels() {
+  const labels = query.search ? [`Cari: ${query.search}`] : [];
+  for (const f of res.value.filters ?? []) {
+    const v = query.filters[f.key];
+    if (v === null || v === undefined || v === '') continue;
+    const opt = Array.isArray(f.options) ? f.options.find((o) => String(o.value) === String(v)) : null;
+    labels.push(opt ? `${f.label}: ${opt.label}` : f.label);
+  }
+  return labels;
+}
+// Resource dengan exportDialog (mis. Member): popup jumlah data & file (per 5.000 baris, > 1 file = ZIP) sebelum download
+const exportOpen = ref(false);
+const exportDialogParams = ref({});
+const exportDialogFilters = ref([]);
+
 // Download Excel sesuai search / filter / sort yang sedang aktif (semua halaman)
 async function exportExcel() {
+  if (res.value.exportDialog) {
+    exportDialogParams.value = exportParams();
+    exportDialogFilters.value = exportFilterLabels();
+    exportOpen.value = true;
+    return;
+  }
   exporting.value = true;
   try {
-    const params = { search: query.search || undefined, sort: query.sort, order: query.order };
-    for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+    const params = exportParams();
     const blob = await exportApi.download(res.value.endpoint, params);
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -343,6 +371,7 @@ async function recalculate(row) {
     <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
     <MemberCollectionDialog v-if="isMemberCollection" v-model="collectionOpen" :endpoint="res.endpoint" :record="collectionRow" :can-edit="auth.can(resourceKey, 'update')" @changed="fetch" />
+    <ExportDialog v-if="canExport && res.exportDialog" v-model="exportOpen" :endpoint="res.endpoint" :title="res.title" :params="exportDialogParams" :filter-labels="exportDialogFilters" />
     <ImportExcelDialog v-if="canImport" v-model="importOpen" :endpoint="res.endpoint" :title="res.title" :group-select="!!res.importGroups" @saved="fetch" />
   </div>
 </template>
