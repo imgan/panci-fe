@@ -557,6 +557,8 @@ export const resources = {
     subtitle: 'Daftar member dan voucher yang dimiliki (terbit dari master voucher)',
     icon: 'Ticket',
     endpoint: 'vouchers',
+    exportable: true, // tombol Export Excel (permission export)
+    exportDialog: true, // popup jumlah data sebelum export; per 5.000 baris 1 file, lebih dari 1 file = 1 ZIP
     importable: true,
     columns: [
       { key: 'code', label: 'Kode', width: 140 },
@@ -863,6 +865,8 @@ export const resources = {
     subtitle: 'Mutasi poin seluruh member (read-only)',
     icon: 'Coin',
     endpoint: 'transactions',
+    exportable: true, // tombol Export Excel (permission export)
+    exportDialog: true, // popup jumlah data sebelum export; per 5.000 baris 1 file, lebih dari 1 file = 1 ZIP
     readOnly: true,
     columns: [
       { key: 'createdAt', label: 'Waktu', width: 170, type: 'datetime', sortable: true },
@@ -881,6 +885,8 @@ export const resources = {
     subtitle: 'Struk transaksi kasir dari POS (read-only)',
     icon: 'Tickets',
     endpoint: 'receipts',
+    exportable: true, // tombol Export Excel (permission export)
+    exportDialog: true, // popup jumlah data sebelum export; per 5.000 baris 1 file, lebih dari 1 file = 1 ZIP
     readOnly: true,
     columns: [
       { key: 'invoice', label: 'Invoice', width: 190 },
@@ -909,6 +915,7 @@ export const resources = {
     readOnly: true,
     columns: [
       { key: 'usedAt', label: 'Waktu Pakai', width: 170, type: 'datetime', sortable: true, empty: '-' },
+      { key: 'member.phone', label: 'No. HP', width: 140, empty: '-' },
       // Nama member bisa diklik → halaman Detail Member (tabel & drawer detail)
       { key: 'member.fullName', label: 'Member', minWidth: 160, link: { to: (r) => (r.memberId ? `/members/${r.memberId}` : null), resource: 'members' } },
       { key: 'member.memberCode', label: 'Kode Member', width: 130 },
