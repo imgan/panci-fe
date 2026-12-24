@@ -216,9 +216,8 @@ export const resources = {
     exportable: true, // tombol Export Excel (permission members.export)
     exportDialog: true, // popup jumlah data sebelum export; per 5.000 baris 1 file, lebih dari 1 file = 1 ZIP
     columns: [
-      { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
-      { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },
       { key: 'phone', label: 'No. Telepon', width: 160, format: (v) => toLocalPhone(v) },
+      { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },
       { key: 'email', label: 'Email', minWidth: 180 },
       { key: 'tier.name', label: 'Tier', width: 100, type: 'tag', sortable: true, sortKey: 'tier' },
       { key: 'tags', label: 'Tag', minWidth: 160, type: 'tags' },
@@ -228,6 +227,7 @@ export const resources = {
       { key: 'lastLoginAt', label: 'Login Terakhir', width: 170, type: 'datetime', sortable: true, empty: 'Belum pernah' },
       { key: 'passwordChangedAt', label: 'Update Password Terakhir', width: 200, type: 'datetime', empty: 'Belum diset' },
       { key: 'isActive', label: 'Status', width: 100, type: 'bool', sortable: true },
+      { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
     ],
     filters: [
       { key: 'tierId', label: 'Tier', type: 'relation', endpoint: 'tiers', labelKey: 'name' },
@@ -900,6 +900,36 @@ export const resources = {
     ],
   },
 
+  // Voucher yang sudah dipakai member + transaksi (E-Receipt) tempat voucher dipakai & item yang dibeli
+  'voucher-usages': {
+    title: 'Riwayat Pemakaian Voucher',
+    subtitle: 'Voucher yang sudah dipakai member, beserta transaksi & item yang dibeli (read-only)',
+    icon: 'Discount',
+    endpoint: 'voucher-usages',
+    readOnly: true,
+    columns: [
+      { key: 'usedAt', label: 'Waktu Pakai', width: 170, type: 'datetime', sortable: true, empty: '-' },
+      // Nama member bisa diklik → halaman Detail Member (tabel & drawer detail)
+      { key: 'member.fullName', label: 'Member', minWidth: 160, link: { to: (r) => (r.memberId ? `/members/${r.memberId}` : null), resource: 'members' } },
+      { key: 'member.memberCode', label: 'Kode Member', width: 130 },
+      { key: 'code', label: 'Kode Voucher', width: 140 },
+      { key: 'title', label: 'Voucher', minWidth: 200 },
+      { key: 'voucherType', label: 'Tipe ESB', width: 170, type: 'enum', options: ESB_VOUCHER_TYPES },
+      { key: 'usedMerchant.name', label: 'Outlet', minWidth: 150, empty: '-' },
+      { key: 'usedReceipt.invoice', label: 'Invoice', width: 190, empty: 'Tanpa transaksi' },
+      { key: 'usedReceipt.items', label: 'Item Dibeli', minWidth: 260, format: (items) => (items?.length ? items.map((i) => `${i.qty}x ${i.name}`).join(', ') : '-') },
+      { key: 'usedReceipt.voucherDiscount', label: 'Diskon Voucher', width: 140, type: 'currency', empty: '-' },
+      { key: 'usedReceipt.total', label: 'Total Transaksi', width: 140, type: 'currency', empty: '-' },
+      { key: 'usedReceipt.isVoid', label: 'Void', width: 100, type: 'bool', trueLabel: 'Void', falseLabel: '-', trueType: 'danger' },
+    ],
+    filters: [
+      { key: 'memberId', label: 'Member', ...memberRel, preload: false },
+      { key: 'usedMerchantId', label: 'Outlet', ...merchantRel },
+      { key: 'templateId', label: 'Master Voucher', ...templateRel },
+      { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
+    ],
+  },
+
   'esb-transactions': {
     title: 'Transaksi POS',
     subtitle: 'Log transaksi masuk dari POS ESB & BPOS (Post Transaction) & hasil proses poin',
@@ -1098,7 +1128,7 @@ export const resources = {
 
 // Urutan & grup menu sidebar
 export const menuGroups = [
-  { title: 'Member', items: ['members', 'member-groups', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts'] },
+  { title: 'Member', items: ['members', 'member-groups', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts', 'voucher-usages'] },
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
   { title: 'Laporan', items: ['reports', 'whatsapp-logs'] },
