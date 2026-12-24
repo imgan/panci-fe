@@ -214,6 +214,7 @@ export const resources = {
     detailRoute: 'member-detail',
     importable: false, // tombol Import Excel disembunyikan sementara (endpoint import BE tetap ada); true = tampilkan lagi
     exportable: true, // tombol Export Excel (permission members.export)
+    exportDialog: true, // popup jumlah data sebelum export; per 5.000 baris 1 file, lebih dari 1 file = 1 ZIP
     columns: [
       { key: 'memberCode', label: 'Kode', width: 140, sortable: true },
       { key: 'fullName', label: 'Nama', minWidth: 180, sortable: true },

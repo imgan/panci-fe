@@ -58,6 +58,8 @@ export const importApi = {
 // Export Excel per resource: params = search / filter / sort tabel (tanpa pagination)
 export const exportApi = {
   // Timeout 10 menit: export member (ratusan ribu baris) dikirim streaming oleh BE
+  // Jumlah data & file sebelum export (popup Export): { count, files, perFile, format: xlsx|zip, filename }
+  info: (endpoint, params) => http.get(`/${endpoint}/export/info`, { params, timeout: 60000 }),
   download: (endpoint, params) => http.get(`/${endpoint}/export`, { params, responseType: 'blob', silent: true, timeout: 600000 }),
 };
 
