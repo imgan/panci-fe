@@ -51,7 +51,7 @@ const VOUCHER_STATUS = [
 ];
 const TX_TYPES = [
   { label: 'Earn', value: 'EARN', color: 'success' },
-  { label: 'Redeem', value: 'REDEEM', color: 'danger' },
+  { label: 'Tukar', value: 'REDEEM', color: 'danger' },
   { label: 'Bonus', value: 'BONUS', color: 'warning' },
   { label: 'Penyesuaian', value: 'ADJUSTMENT', color: 'primary' },
   { label: 'Kedaluwarsa', value: 'EXPIRED', color: 'info' },
