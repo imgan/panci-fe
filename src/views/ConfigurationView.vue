@@ -13,7 +13,7 @@ const canUpdate = computed(() => auth.can('configuration', 'update'));
 const loading = ref(true);
 const saving = ref(false);
 const saved = ref(null);
-const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, voucherDailyUseLimit: null, memberQrTtlMinutes: null, memberQrPosGraceMinutes: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
+const form = reactive({ pointEarnRate: null, birthdayMinRegisteredDays: null, voucherDailyUseLimit: null, memberQrTtlMinutes: null, memberQrPosGraceMinutes: null, esbRateLimitPerMinute: null, mobileRateLimitPerMinute: null, contactPhone: '', contactEmail: '', contactWebsite: '', contactSocials: [] });
 
 const SOCIALS = [
   { value: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/pancious' },
@@ -31,6 +31,8 @@ const payload = () => ({
   voucherDailyUseLimit: form.voucherDailyUseLimit,
   memberQrTtlMinutes: form.memberQrTtlMinutes,
   memberQrPosGraceMinutes: form.memberQrPosGraceMinutes,
+  esbRateLimitPerMinute: form.esbRateLimitPerMinute,
+  mobileRateLimitPerMinute: form.mobileRateLimitPerMinute,
   contactPhone: form.contactPhone.trim() || null,
   contactEmail: form.contactEmail.trim() || null,
   contactWebsite: form.contactWebsite.trim() || null,
@@ -43,6 +45,8 @@ const snapshot = (d) =>
     voucherDailyUseLimit: d.voucherDailyUseLimit,
     memberQrTtlMinutes: d.memberQrTtlMinutes,
     memberQrPosGraceMinutes: d.memberQrPosGraceMinutes,
+    esbRateLimitPerMinute: d.esbRateLimitPerMinute,
+    mobileRateLimitPerMinute: d.mobileRateLimitPerMinute,
     contactPhone: d.contactPhone || null,
     contactEmail: d.contactEmail || null,
     contactWebsite: d.contactWebsite || null,
@@ -52,7 +56,7 @@ const dirty = computed(() => saved.value && snapshot(payload()) !== snapshot(sav
 const urlOk = (u) => /^https?:\/\/\S+\.\S+/.test(u.trim());
 const emailOk = computed(() => !form.contactEmail.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.contactEmail.trim()));
 const invalid = computed(
-  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || form.voucherDailyUseLimit == null || form.voucherDailyUseLimit < 0 || !(form.memberQrTtlMinutes >= 1) || form.memberQrPosGraceMinutes == null || form.memberQrPosGraceMinutes < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
+  () => !(form.pointEarnRate >= 1) || form.birthdayMinRegisteredDays == null || form.birthdayMinRegisteredDays < 0 || form.voucherDailyUseLimit == null || form.voucherDailyUseLimit < 0 || !(form.memberQrTtlMinutes >= 1) || form.memberQrPosGraceMinutes == null || form.memberQrPosGraceMinutes < 0 || form.esbRateLimitPerMinute == null || form.esbRateLimitPerMinute < 0 || form.mobileRateLimitPerMinute == null || form.mobileRateLimitPerMinute < 0 || !emailOk.value || form.contactSocials.some((s) => !urlOk(s.url)),
 );
 
 // Contoh perhitungan untuk admin
@@ -65,6 +69,8 @@ function apply(data) {
   form.voucherDailyUseLimit = data.voucherDailyUseLimit ?? 2;
   form.memberQrTtlMinutes = data.memberQrTtlMinutes ?? 1;
   form.memberQrPosGraceMinutes = data.memberQrPosGraceMinutes ?? 1;
+  form.esbRateLimitPerMinute = data.esbRateLimitPerMinute ?? 1000;
+  form.mobileRateLimitPerMinute = data.mobileRateLimitPerMinute ?? 120;
   form.contactPhone = data.contactPhone ?? '';
   form.contactEmail = data.contactEmail ?? '';
   form.contactWebsite = data.contactWebsite ?? '';
@@ -178,6 +184,31 @@ async function save() {
             QR di aplikasi berlaku <strong>{{ form.memberQrTtlMinutes }} menit</strong> sejak dibuka / di-refresh. Kasir masih bisa mencari member dari scan QR sampai
             <strong>{{ form.memberQrTtlMinutes + form.memberQrPosGraceMinutes }} menit</strong>; setelah itu POS menjawab "Member not found" dan member perlu refresh QR. Pencarian lewat No. HP tidak dibatasi.
           </p>
+        </section>
+
+        <el-divider />
+
+        <section class="config-section">
+          <h3>Batas Request API (Throttle)</h3>
+          <p class="muted">Membatasi jumlah request per menit agar server tidak kebanjiran request. Request yang melewati batas ditolak dengan status 429 sampai menit berikutnya. 0 = tanpa batas.</p>
+          <div class="inline-fields">
+            <el-form-item label="API ESB (mid-client-key)">
+              <div class="inline">
+                <el-input-number v-model="form.esbRateLimitPerMinute" :min="0" :max="100000" :step="100" controls-position="right" style="width: 160px" />
+                <span class="muted">request / menit / API key</span>
+              </div>
+            </el-form-item>
+            <el-form-item label="API Mobile (aplikasi member)">
+              <div class="inline">
+                <el-input-number v-model="form.mobileRateLimitPerMinute" :min="0" :max="100000" :step="10" controls-position="right" style="width: 160px" />
+                <span class="muted">request / menit / member</span>
+              </div>
+            </el-form-item>
+          </div>
+          <p class="example">
+            API ESB dihitung per API key (semua outlet yang memakai key yang sama ikut dijumlah). API Mobile dihitung per member yang login; pengguna yang belum login (tamu, login, OTP) dihitung per alamat IP.
+          </p>
+          <el-alert type="warning" :closable="false" show-icon title="Batas terlalu kecil bisa membuat transaksi POS atau aplikasi gagal saat ramai. Perubahan berlaku paling lambat 30 detik setelah disimpan." />
         </section>
 
         <el-divider />
