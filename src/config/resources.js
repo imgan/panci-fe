@@ -915,7 +915,7 @@ export const resources = {
     readOnly: true,
     columns: [
       { key: 'usedAt', label: 'Waktu Pakai', width: 170, type: 'datetime', sortable: true, empty: '-' },
-      { key: 'member.phone', label: 'No. HP', width: 140, empty: '-' },
+      { key: 'member.phone', label: 'No. HP', width: 140, format: (v) => toLocalPhone(v) || '-' },
       // Nama member bisa diklik → halaman Detail Member (tabel & drawer detail)
       { key: 'member.fullName', label: 'Member', minWidth: 160, link: { to: (r) => (r.memberId ? `/members/${r.memberId}` : null), resource: 'members' } },
       { key: 'member.memberCode', label: 'Kode Member', width: 130 },
@@ -1012,7 +1012,7 @@ export const resources = {
     ],
     columns: [
       { key: 'createdAt', label: 'Waktu Kirim', width: 170, type: 'datetime', sortable: true },
-      { key: 'phone', label: 'No. HP', width: 150 },
+      { key: 'phone', label: 'No. HP', width: 150, format: (v) => toLocalPhone(v) || '-' },
       { key: 'purpose', label: 'Keperluan', width: 150, type: 'enum', options: WA_PURPOSES },
       { key: 'status', label: 'Status', width: 120, type: 'enum', options: WA_STATUS },
       { key: 'deliveredAt', label: 'Diterima', width: 170, type: 'datetime', empty: '-' },

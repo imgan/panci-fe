@@ -133,6 +133,7 @@ const fmtExtra = (k, v) => {
   if (Array.isArray(v)) return v.length ? (typeof v[0] === 'object' ? JSON.stringify(v) : v.join(', ')) : '-';
   if (MONEY.has(k)) return f.rupiah(v);
   if (k === 'birthDate') return f.date(v);
+  if (/phone$|^whatsapp$/i.test(k) && typeof v === 'string') return f.toLocalPhone(v) || '-';
   if (/At$|Date$|Until$|Expiry$/.test(k)) return f.datetime(v);
   if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak';
   return String(v);
