@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { reportApi } from '@/api';
 import { useAuthStore } from '@/stores/auth';
-import { datetime, date, num, rupiah } from '@/utils/format';
+import { datetime, date, num, rupiah, toLocalPhone } from '@/utils/format';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -326,7 +326,9 @@ const categoryMax = computed(() => Math.max(1, ...(state.sales.data?.categories 
                 <span class="muted"> {{ row.memberCode }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="phone" label="No. HP" width="150" />
+            <el-table-column label="No. HP" width="150">
+              <template #default="{ row }">{{ toLocalPhone(row.phone) || '-' }}</template>
+            </el-table-column>
             <el-table-column label="Voucher Terpakai" width="150" align="right" :formatter="(r) => num(r.used)" />
             <el-table-column label="Terakhir Dipakai" width="180" :formatter="(r) => datetime(r.lastUsedAt)" />
           </el-table>
