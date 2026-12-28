@@ -5,7 +5,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BrandLogo from '@/components/BrandLogo.vue';
-import { menuGroups, resources } from '@/config/resources';
+import { canOpen, menuGroups, resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -15,7 +15,7 @@ const collapsed = ref(false);
 
 const groups = computed(() =>
   menuGroups
-    .map((g) => ({ ...g, items: g.items.filter((k) => auth.can(k)).map((k) => ({ key: k, ...resources[k] })) }))
+    .map((g) => ({ ...g, items: g.items.filter((k) => canOpen(auth, k)).map((k) => ({ key: k, ...resources[k] })) }))
     .filter((g) => g.items.length),
 );
 
