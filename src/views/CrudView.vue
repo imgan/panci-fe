@@ -17,9 +17,10 @@ import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
 import MemberCollectionDialog from '@/components/MemberCollectionDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
-import { useCrud } from '@/composables/useCrud';
+import { applyFilterParams, useCrud } from '@/composables/useCrud';
 import { resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
+import { date as fmtDate } from '@/utils/format';
 
 const props = defineProps({ resourceKey: { type: String, required: true } });
 
@@ -157,8 +158,7 @@ async function markUsed(row) {
 // Parameter export = search / filter / sort tabel yang sedang aktif (semua halaman)
 function exportParams() {
   const params = { search: query.search || undefined, sort: query.sort, order: query.order };
-  for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
-  return params;
+  return applyFilterParams(params, query.filters);
 }
 // Ringkasan filter aktif untuk popup export, mis. ["Cari: gmail", "Tier"]
 function exportFilterLabels() {
@@ -166,6 +166,10 @@ function exportFilterLabels() {
   for (const f of res.value.filters ?? []) {
     const v = query.filters[f.key];
     if (v === null || v === undefined || v === '') continue;
+    if (Array.isArray(v)) {
+      labels.push(`${f.label}: ${v.map(fmtDate).join(' – ')}`);
+      continue;
+    }
     const opt = Array.isArray(f.options) ? f.options.find((o) => String(o.value) === String(v)) : null;
     labels.push(opt ? `${f.label}: ${opt.label}` : f.label);
   }
@@ -268,6 +272,21 @@ async function recalculate(row) {
             :preload="flt.preload !== false"
             style="width: 220px"
             @update:model-value="onFilter"
+          />
+          <!-- Rentang tanggal: dikirim sebagai {key}From & {key}To (YYYY-MM-DD, hari WIB) -->
+          <el-date-picker
+            v-else-if="flt.type === 'daterange'"
+            v-model="query.filters[flt.key]"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            format="DD MMM YYYY"
+            range-separator="–"
+            :start-placeholder="`${flt.label} dari`"
+            end-placeholder="sampai"
+            unlink-panels
+            clearable
+            style="width: 280px"
+            @change="onFilter"
           />
           <el-select v-else v-model="query.filters[flt.key]" :placeholder="flt.label" clearable style="width: 160px" @change="onFilter">
             <el-option v-for="o in flt.options" :key="o.value" :label="o.label" :value="o.value" />
