@@ -1039,6 +1039,15 @@ export const resources = {
     view: () => import('@/views/ReportsView.vue'),
   },
 
+  // Semua export Excel CMS di satu halaman; tampil bila admin punya salah satu permission export di bawah
+  exports: {
+    title: 'Export Data',
+    subtitle: 'Semua export Excel CMS di satu tempat',
+    icon: 'Download',
+    view: () => import('@/views/ExportsView.vue'),
+    access: [['members', 'export'], ['receipts', 'export'], ['transactions', 'export'], ['vouchers', 'export'], ['whatsapp-logs', 'export'], ['reports', 'export']],
+  },
+
   configuration: {
     title: 'Konfigurasi',
     subtitle: 'Konversi poin & aturan voucher ulang tahun',
@@ -1139,12 +1148,18 @@ export const resources = {
   },
 };
 
+// Boleh buka menu / halaman: resource dengan access = salah satu [resource, action] terpenuhi, selain itu permission view
+export const canOpen = (auth, key) => {
+  const access = resources[key]?.access;
+  return access ? access.some(([r, a]) => auth.can(r, a)) : auth.can(key);
+};
+
 // Urutan & grup menu sidebar
 export const menuGroups = [
   { title: 'Member', items: ['members', 'member-groups', 'member-tags', 'tiers', 'tier-benefits', 'transactions', 'receipts', 'voucher-usages'] },
   { title: 'Katalog', items: ['merchants', 'cities', 'voucher-templates', 'rewards', 'vouchers'] },
   { title: 'Engagement', items: ['promotions', 'challenges', 'challenge-progress', 'notifications'] },
-  { title: 'Laporan', items: ['reports', 'whatsapp-logs'] },
+  { title: 'Laporan', items: ['reports', 'exports', 'whatsapp-logs'] },
   { title: 'Integrasi POS', items: ['esb-transactions', 'esb-logs', 'api-docs', 'api-keys'] },
   { title: 'Sistem', items: ['configuration', 'admins', 'roles', 'audit-logs'] },
 ];

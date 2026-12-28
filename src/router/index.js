@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
-import { resources } from '@/config/resources';
+import { canOpen, resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
 
 // Route aplikasi + guard autentikasi & permission (meta.resource = key permission view)
@@ -43,7 +43,7 @@ router.beforeEach(async (to) => {
     auth.logout();
     return { name: 'login' };
   }
-  if (to.meta.resource && !auth.can(to.meta.resource)) return { name: 'dashboard' };
+  if (to.meta.resource && !canOpen(auth, to.meta.resource)) return { name: 'dashboard' };
   return true;
 });
 
