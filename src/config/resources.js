@@ -878,7 +878,7 @@ export const resources = {
       { key: 'points', label: 'Poin', width: 100, type: 'points', sortable: true },
     ],
     filters: [
-      { key: 'date', label: 'Tanggal', type: 'daterange' },
+      { key: 'date', label: 'Tanggal', type: 'daterange', maxDays: 90, required: true },
       { key: 'type', label: 'Tipe', type: 'select', options: TX_TYPES },
       { key: 'memberId', label: 'Member', ...memberRel, preload: false },
     ],
@@ -904,7 +904,7 @@ export const resources = {
       { key: 'isSuspicious', label: 'Mencurigakan', width: 130, type: 'bool', trueLabel: 'Mencurigakan', falseLabel: '-', trueType: 'danger' },
     ],
     filters: [
-      { key: 'date', label: 'Tanggal', type: 'daterange' },
+      { key: 'date', label: 'Tanggal', type: 'daterange', maxDays: 90, required: true },
       { key: 'merchantId', label: 'Outlet', ...merchantRel },
       { key: 'memberId', label: 'Member', ...memberRel, preload: false },
       { key: 'isSuspicious', label: 'Mencurigakan', type: 'select', options: [{ label: 'Mencurigakan', value: 'true' }, { label: 'Normal', value: 'false' }] },
@@ -935,7 +935,7 @@ export const resources = {
       { key: 'usedReceipt.isVoid', label: 'Void', width: 100, type: 'bool', trueLabel: 'Void', falseLabel: '-', trueType: 'danger' },
     ],
     filters: [
-      { key: 'date', label: 'Tanggal Pakai', type: 'daterange' },
+      { key: 'date', label: 'Tanggal Pakai', type: 'daterange', maxDays: 90, required: true },
       { key: 'memberId', label: 'Member', ...memberRel, preload: false },
       { key: 'usedMerchantId', label: 'Outlet', ...merchantRel },
       { key: 'templateId', label: 'Master Voucher', ...templateRel },

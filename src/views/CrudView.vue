@@ -20,6 +20,7 @@ import ResourceForm from '@/components/ResourceForm.vue';
 import { applyFilterParams, useCrud } from '@/composables/useCrud';
 import { resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
+import { createRangeLimit, exceedsRange, lastDaysRange } from '@/utils/dateRange';
 import { date as fmtDate } from '@/utils/format';
 
 const props = defineProps({ resourceKey: { type: String, required: true } });
@@ -77,6 +78,17 @@ const onSearch = () => {
   searchTimer = setTimeout(() => ((query.page = 1), fetch()), 350);
 };
 const onFilter = () => ((query.page = 1), fetch());
+// Filter rentang tanggal dengan batas hari (maxDays, mis. 90): tanggal di luar batas dinonaktifkan di picker
+const rangeLimits = {};
+const rangeLimit = (flt) => (rangeLimits[flt.key] ??= createRangeLimit(flt.maxDays ?? 0));
+// Filter tanggal wajib (required): tidak bisa dikosongkan; rentang kelebihan dikembalikan ke default 30 hari terakhir
+function onRangeChange(flt, v) {
+  if (exceedsRange(v, flt.maxDays)) {
+    ElMessage.warning(`Rentang ${flt.label.toLowerCase()} maksimal ${flt.maxDays} hari`);
+    query.filters[flt.key] = flt.required ? lastDaysRange() : null;
+  } else if (flt.required && !v) query.filters[flt.key] = lastDaysRange();
+  onFilter();
+}
 const onSort = ({ prop, order }) => {
   // sortKey: nama field sort untuk BE bila berbeda dari key kolom (mis. tier.name -> tier)
   const col = res.value.columns.find((c) => c.key === prop);
@@ -226,6 +238,8 @@ onMounted(() => {
   for (const flt of res.value.filters ?? []) {
     const raw = route.query[flt.key];
     if (raw !== undefined && raw !== '') query.filters[flt.key] = flt.type === 'relation' ? Number(raw) : String(raw);
+    // Filter tanggal wajib: default 30 hari terakhir
+    if (flt.type === 'daterange' && flt.required && !query.filters[flt.key]) query.filters[flt.key] = lastDaysRange();
   }
   fetch();
 });
@@ -281,12 +295,15 @@ async function recalculate(row) {
             value-format="YYYY-MM-DD"
             format="DD MMM YYYY"
             range-separator="–"
-            :start-placeholder="`${flt.label} dari`"
+            :start-placeholder="flt.maxDays ? `${flt.label} (maks. ${flt.maxDays} hari)` : `${flt.label} dari`"
             end-placeholder="sampai"
+            :disabled-date="rangeLimit(flt).disabledDate"
             unlink-panels
-            clearable
-            style="width: 280px"
-            @change="onFilter"
+            :clearable="!flt.required"
+            style="width: 300px"
+            @calendar-change="rangeLimit(flt).onCalendarChange"
+            @visible-change="rangeLimit(flt).onVisibleChange"
+            @change="(v) => onRangeChange(flt, v)"
           />
           <el-select v-else v-model="query.filters[flt.key]" :placeholder="flt.label" clearable style="width: 160px" @change="onFilter">
             <el-option v-for="o in flt.options" :key="o.value" :label="o.label" :value="o.value" />

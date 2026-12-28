@@ -14,6 +14,7 @@ import { applyFilterParams } from '@/composables/useCrud';
 import { PROGRESS_STATUS, REPORT_SOURCES, REPORT_VOUCHER_STATUS } from '@/config/reports';
 import { resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
+import { createRangeLimit, exceedsRange, lastDaysRange } from '@/utils/dateRange';
 import { date as fmtDate } from '@/utils/format';
 
 const auth = useAuthStore();
@@ -84,12 +85,22 @@ async function loadReportOptions() {
 
 function open(item) {
   active.value = item;
-  Object.assign(form, { search: '', filters: {}, range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
+  // Filter tanggal wajib menu asal (E-Receipt / Riwayat Poin): default 30 hari terakhir
+  const requiredDates = (resources[item.resource]?.filters ?? []).filter((f) => f.type === 'daterange' && f.required);
+  Object.assign(form, { search: '', filters: Object.fromEntries(requiredDates.map((f) => [f.key, lastDaysRange()])), range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
   if (item.kind === 'report') loadReportOptions();
   pickerOpen.value = true;
 }
 
+// Batas hari filter tanggal menu asal (mis. E-Receipt / Riwayat Poin maks. 90 hari)
+const rangeLimits = {};
+const rangeLimit = (flt) => (rangeLimits[flt.key] ??= createRangeLimit(flt.maxDays ?? 0));
+
 const rangeError = computed(() => {
+  const missing = menuFilters.value.find((f) => f.type === 'daterange' && f.required && !form.filters[f.key]?.length);
+  if (missing) return `${missing.label} wajib diisi`;
+  const over = menuFilters.value.find((f) => exceedsRange(form.filters[f.key], f.maxDays));
+  if (over) return `Rentang ${over.label.toLowerCase()} maksimal ${over.maxDays} hari`;
   if (!has('range')) return '';
   if (!form.range) return 'Pilih rentang tanggal';
   if (dayjs(form.range[1]).diff(dayjs(form.range[0]), 'day') + 1 > 366) return 'Rentang tanggal laporan maksimal 366 hari';
@@ -214,7 +225,7 @@ async function proceed() {
             <el-form-item label="Cari">
               <el-input v-model="form.search" placeholder="Cari..." clearable :prefix-icon="'Search'" />
             </el-form-item>
-            <el-form-item v-for="flt in menuFilters" :key="flt.key" :label="flt.label">
+            <el-form-item v-for="flt in menuFilters" :key="flt.key" :label="flt.label" :required="!!flt.required">
               <RelationSelect
                 v-if="flt.type === 'relation'"
                 v-model="form.filters[flt.key]"
@@ -235,14 +246,17 @@ async function proceed() {
                 start-placeholder="Dari"
                 end-placeholder="Sampai"
                 :shortcuts="shortcuts"
-                :disabled-date="disabledDate"
+                :disabled-date="(t) => disabledDate(t) || rangeLimit(flt).disabledDate(t)"
                 unlink-panels
-                clearable
+                :clearable="!flt.required"
                 style="width: 100%"
+                @calendar-change="rangeLimit(flt).onCalendarChange"
+                @visible-change="rangeLimit(flt).onVisibleChange"
               />
               <el-select v-else v-model="form.filters[flt.key]" :placeholder="`Semua ${flt.label.toLowerCase()}`" clearable style="width: 100%">
                 <el-option v-for="o in flt.options" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
+              <div v-if="flt.type === 'daterange' && flt.maxDays" class="field-hint">{{ flt.required ? 'Wajib diisi, maksimal' : 'Maksimal' }} {{ flt.maxDays }} hari</div>
             </el-form-item>
           </template>
 
@@ -392,6 +406,12 @@ async function proceed() {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   margin: 0 0 12px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
+  margin-top: 4px;
 }
 .filters :deep(.el-form-item) {
   margin-bottom: 12px;
