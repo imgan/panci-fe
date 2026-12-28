@@ -3,6 +3,18 @@ import { reactive, ref } from 'vue';
 
 import { resourceApi } from '@/api';
 
+// Filter → query param API; nilai rentang [dari, sampai] (filter daterange key "date") → dateFrom & dateTo
+export function applyFilterParams(params, filters) {
+  for (const [k, v] of Object.entries(filters)) {
+    if (v === null || v === undefined || v === '') continue;
+    if (Array.isArray(v)) {
+      if (v[0]) params[`${k}From`] = v[0];
+      if (v[1]) params[`${k}To`] = v[1];
+    } else params[k] = v;
+  }
+  return params;
+}
+
 // State & aksi list/create/update/delete untuk satu resource
 export function useCrud(endpoint) {
   const api = resourceApi(endpoint);
@@ -17,7 +29,7 @@ export function useCrud(endpoint) {
     loading.value = true;
     try {
       const params = { page: query.page, limit: query.limit, search: query.search || undefined, sort: query.sort, order: query.order };
-      for (const [k, v] of Object.entries(query.filters)) if (v !== null && v !== undefined && v !== '') params[k] = v;
+      applyFilterParams(params, query.filters);
       const res = await api.list(params);
       rows.value = res.data;
       Object.assign(meta, res.meta);
