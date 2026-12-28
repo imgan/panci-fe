@@ -1,69 +1,132 @@
 <!-- Export Data: semua export Excel CMS dalam satu halaman (export di menu masing-masing tetap ada).
+     Filter tiap kartu = filter menu asalnya (search, filter tabel, rentang tanggal / filter laporan).
      Data list (Member, E-Receipt, Riwayat Poin, Voucher Member) lewat popup jumlah data (per 5.000 baris, > 1 file = ZIP);
      Laporan WhatsApp & Laporan langsung diunduh. Kartu hanya tampil bila admin punya permission export-nya. -->
 <script setup>
 import dayjs from 'dayjs';
 import { ElMessage } from 'element-plus';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 import { exportApi, reportApi } from '@/api';
 import ExportDialog from '@/components/ExportDialog.vue';
+import RelationSelect from '@/components/RelationSelect.vue';
+import { applyFilterParams } from '@/composables/useCrud';
+import { PROGRESS_STATUS, REPORT_SOURCES, REPORT_VOUCHER_STATUS } from '@/config/reports';
+import { resources } from '@/config/resources';
 import { useAuthStore } from '@/stores/auth';
 import { date as fmtDate } from '@/utils/format';
 
 const auth = useAuthStore();
 
-// kind: list = popup jumlah data (endpoint /{resource}/export/info), direct = langsung unduh, report = Laporan (from / to)
-// dateRequired: laporan butuh rentang tanggal (default bulan ini); lainnya opsional (kosong = semua data)
+// kind: list = popup jumlah data (/{resource}/export/info), direct = langsung unduh, report = Laporan
+// list / direct: filter = filter menu asalnya (resources[resource].filters); bila menu tidak punya filter tanggal,
+// ditambah rentang tanggal opsional (dateLabel). report: fields = filter tab Laporan yang sama.
 const ITEMS = [
-  { key: 'members', group: 'Data', title: 'Member', desc: 'Data member, tier, poin & kontak', icon: 'User', kind: 'list', endpoint: 'members', perm: 'members', dateLabel: 'Tanggal daftar' },
-  { key: 'receipts', group: 'Data', title: 'E-Receipt', desc: 'Struk transaksi kasir dari POS', icon: 'Tickets', kind: 'list', endpoint: 'receipts', perm: 'receipts', dateLabel: 'Tanggal transaksi' },
-  { key: 'transactions', group: 'Data', title: 'Riwayat Poin', desc: 'Mutasi poin seluruh member', icon: 'Coin', kind: 'list', endpoint: 'transactions', perm: 'transactions', dateLabel: 'Tanggal mutasi' },
-  { key: 'vouchers', group: 'Data', title: 'Voucher Member', desc: 'Voucher yang dimiliki member & statusnya', icon: 'Ticket', kind: 'list', endpoint: 'vouchers', perm: 'vouchers', dateLabel: 'Tanggal terbit' },
-  { key: 'whatsapp', group: 'Data', title: 'Laporan WhatsApp', desc: 'Status pesan WhatsApp OTP (Zenziva)', icon: 'ChatDotRound', kind: 'direct', endpoint: 'whatsapp-logs', perm: 'whatsapp-logs', dateLabel: 'Tanggal kirim', file: 'laporan-whatsapp' },
-  { key: 'sales', group: 'Laporan', title: 'Penjualan Outlet & Menu', desc: 'Omset per outlet, penjualan per menu & jenis menu', icon: 'Histogram', kind: 'report', report: 'sales', perm: 'reports', dateLabel: 'Tanggal transaksi', dateRequired: true },
-  { key: 'voucher-usage', group: 'Laporan', title: 'Voucher Terpakai per Member', desc: 'Pemakaian voucher per member', icon: 'Discount', kind: 'report', report: 'voucher-usage', perm: 'reports', dateLabel: 'Tanggal pakai', dateRequired: true },
-  { key: 'voucher-claims', group: 'Laporan', title: 'Voucher Di-claim', desc: 'Voucher yang diterbitkan / di-claim member', icon: 'Present', kind: 'report', report: 'voucher-claims', perm: 'reports', dateLabel: 'Tanggal claim', dateRequired: true },
-  { key: 'challenge-progress', group: 'Laporan', title: 'Progres Challenge', desc: 'Progres semua member di setiap challenge', icon: 'Trophy', kind: 'report', report: 'challenge-progress', perm: 'reports' },
+  { key: 'members', group: 'Data', title: 'Member', desc: 'Data member, tier, poin & kontak', icon: 'User', kind: 'list', resource: 'members', dateLabel: 'Tanggal daftar' },
+  { key: 'receipts', group: 'Data', title: 'E-Receipt', desc: 'Struk transaksi kasir dari POS', icon: 'Tickets', kind: 'list', resource: 'receipts' },
+  { key: 'transactions', group: 'Data', title: 'Riwayat Poin', desc: 'Mutasi poin seluruh member', icon: 'Coin', kind: 'list', resource: 'transactions' },
+  { key: 'vouchers', group: 'Data', title: 'Voucher Member', desc: 'Voucher yang dimiliki member & statusnya', icon: 'Ticket', kind: 'list', resource: 'vouchers', dateLabel: 'Tanggal terbit' },
+  { key: 'whatsapp', group: 'Data', title: 'Laporan WhatsApp', desc: 'Status pesan WhatsApp OTP (Zenziva)', icon: 'ChatDotRound', kind: 'direct', resource: 'whatsapp-logs', dateLabel: 'Tanggal kirim', file: 'laporan-whatsapp' },
+  { key: 'sales', group: 'Laporan', title: 'Penjualan per Outlet', desc: 'Omset per outlet, penjualan per menu & jenis menu', icon: 'Histogram', kind: 'report', report: 'sales', fields: ['range', 'merchantId', 'categories', 'menu'] },
+  { key: 'voucher-usage', group: 'Laporan', title: 'Voucher Terpakai per Member', desc: 'Pemakaian voucher per member', icon: 'Discount', kind: 'report', report: 'voucher-usage', fields: ['range', 'merchantId', 'search'] },
+  { key: 'challenge-progress', group: 'Laporan', title: 'Progres Challenge', desc: 'Progres semua member di setiap challenge', icon: 'Trophy', kind: 'report', report: 'challenge-progress', fields: ['challengeId', 'progressStatus', 'search'] },
+  { key: 'voucher-claims', group: 'Laporan', title: 'Voucher Di-claim', desc: 'Voucher yang diterbitkan / di-claim member', icon: 'Present', kind: 'report', report: 'voucher-claims', fields: ['range', 'source', 'voucherStatus', 'search'] },
 ];
+const perm = (item) => (item.kind === 'report' ? 'reports' : item.resource);
 
 const groups = computed(() =>
   ['Data', 'Laporan']
-    .map((g) => ({ title: g, items: ITEMS.filter((i) => i.group === g && auth.can(i.perm, 'export')) }))
+    .map((g) => ({ title: g, items: ITEMS.filter((i) => i.group === g && auth.can(perm(i), 'export')) }))
     .filter((g) => g.items.length),
 );
 
-const thisMonth = () => [dayjs().startOf('month').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')];
+const d = (n) => dayjs().subtract(n, 'day').toDate();
 const shortcuts = [
-  { text: 'Hari ini', value: () => [new Date(), new Date()] },
-  { text: '7 hari terakhir', value: () => [dayjs().subtract(6, 'day').toDate(), new Date()] },
-  { text: 'Bulan ini', value: () => [dayjs().startOf('month').toDate(), new Date()] },
+  { text: 'Hari ini', value: () => [d(0), d(0)] },
+  { text: '7 hari terakhir', value: () => [d(6), d(0)] },
+  { text: '30 hari terakhir', value: () => [d(29), d(0)] },
+  { text: 'Bulan ini', value: () => [dayjs().startOf('month').toDate(), d(0)] },
   { text: 'Bulan lalu', value: () => [dayjs().subtract(1, 'month').startOf('month').toDate(), dayjs().subtract(1, 'month').endOf('month').toDate()] },
-  { text: '30 hari terakhir', value: () => [dayjs().subtract(29, 'day').toDate(), new Date()] },
+  { text: '90 hari terakhir', value: () => [d(89), d(0)] },
+  { text: 'Tahun ini', value: () => [dayjs().startOf('year').toDate(), d(0)] },
 ];
+const disabledDate = (t) => dayjs(t).isAfter(dayjs(), 'day');
+// Default rentang Laporan sama dengan halaman Laporan: 30 hari terakhir
+const defaultRange = () => [dayjs().subtract(29, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')];
 
 const active = ref(null);
-const range = ref(null);
 const pickerOpen = ref(false);
 const downloading = ref(false);
+const form = reactive({ search: '', filters: {}, range: null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
 
-// Popup jumlah data untuk export list
-const listOpen = ref(false);
-const listParams = ref({});
-const listLabels = ref([]);
+// Filter menu asal (list / direct), plus rentang tanggal opsional bila menu tidak punya filter tanggal
+const menuFilters = computed(() => {
+  const item = active.value;
+  if (!item || item.kind === 'report') return [];
+  const filters = resources[item.resource]?.filters ?? [];
+  const hasDate = filters.some((f) => f.type === 'daterange');
+  return hasDate || !item.dateLabel ? filters : [{ key: 'date', label: item.dateLabel, type: 'daterange' }, ...filters];
+});
+const has = (field) => !!active.value?.fields?.includes(field);
+
+// Pilihan filter Laporan (outlet, jenis menu, challenge); butuh permission lihat Laporan
+const reportOptions = ref({ outlets: [], challenges: [], categories: [] });
+let optionsLoaded = false;
+async function loadReportOptions() {
+  if (optionsLoaded || !auth.can('reports')) return;
+  try {
+    reportOptions.value = (await reportApi.options()).data;
+    optionsLoaded = true;
+  } catch {
+    /* tanpa pilihan: filter outlet / challenge kosong */
+  }
+}
 
 function open(item) {
   active.value = item;
-  range.value = item.dateRequired ? thisMonth() : null;
+  Object.assign(form, { search: '', filters: {}, range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
+  if (item.kind === 'report') loadReportOptions();
   pickerOpen.value = true;
 }
 
-const rangeDays = computed(() => (range.value ? dayjs(range.value[1]).diff(dayjs(range.value[0]), 'day') + 1 : 0));
 const rangeError = computed(() => {
-  if (active.value?.dateRequired && !range.value) return 'Pilih rentang tanggal';
-  if (active.value?.kind === 'report' && rangeDays.value > 366) return 'Rentang tanggal laporan maksimal 366 hari';
+  if (!has('range')) return '';
+  if (!form.range) return 'Pilih rentang tanggal';
+  if (dayjs(form.range[1]).diff(dayjs(form.range[0]), 'day') + 1 > 366) return 'Rentang tanggal laporan maksimal 366 hari';
   return '';
 });
+
+const clean = (p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+// Parameter export list / direct = search + filter menu (sama dengan tombol Export di menu asal)
+const listParams = () => applyFilterParams(clean({ search: form.search.trim() || undefined }), form.filters);
+// Parameter Laporan = filter tab Laporan (sama dengan halaman Laporan)
+const reportParams = () =>
+  clean({
+    from: form.range?.[0],
+    to: form.range?.[1],
+    merchantId: form.merchantId,
+    categories: form.categories.length ? form.categories.join(',') : undefined,
+    menu: form.menu.trim() || undefined,
+    search: form.search.trim() || undefined,
+    challengeId: form.challengeId,
+    source: form.source,
+    status: form.status,
+  });
+
+// Ringkasan filter aktif di popup jumlah data, mis. ["Cari: gmail", "Tanggal: 1 Des 2026 – 28 Des 2026", "Status: Aktif"]
+function filterLabels() {
+  const labels = form.search.trim() ? [`Cari: ${form.search.trim()}`] : [];
+  for (const f of menuFilters.value) {
+    const v = form.filters[f.key];
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) continue;
+    if (Array.isArray(v)) labels.push(`${f.label}: ${v.map(fmtDate).join(' – ')}`);
+    else {
+      const opt = Array.isArray(f.options) ? f.options.find((o) => String(o.value) === String(v)) : null;
+      labels.push(opt ? `${f.label}: ${opt.label}` : f.label);
+    }
+  }
+  return labels.length ? labels : ['Semua data'];
+}
 
 function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -83,26 +146,28 @@ async function blobMessage(err) {
   return err?.message ?? 'Gagal export data';
 }
 
+// Popup jumlah data untuk export list
+const listOpen = ref(false);
+const listDialogParams = ref({});
+const listDialogLabels = ref([]);
+
 async function proceed() {
   const item = active.value;
   if (!item || rangeError.value) return;
-  const [from, to] = range.value ?? [];
-  const suffix = range.value ? `_${from}_${to}` : `_${dayjs().format('YYYYMMDD-HHmm')}`;
-
   if (item.kind === 'list') {
-    listParams.value = range.value ? { dateFrom: from, dateTo: to } : {};
-    listLabels.value = range.value ? [`${item.dateLabel}: ${fmtDate(from)} – ${fmtDate(to)}`] : ['Semua data'];
+    listDialogParams.value = listParams();
+    listDialogLabels.value = filterLabels();
     pickerOpen.value = false;
     listOpen.value = true;
     return;
   }
-
   downloading.value = true;
   try {
     if (item.kind === 'direct') {
-      saveBlob(await exportApi.download(item.endpoint, range.value ? { dateFrom: from, dateTo: to } : {}), `${item.file}${suffix}.xlsx`);
+      saveBlob(await exportApi.download(resources[item.resource].endpoint, listParams()), `${item.file}-${dayjs().format('YYYYMMDD-HHmm')}.xlsx`);
     } else {
-      saveBlob(await reportApi.export(item.report, range.value ? { from, to } : {}), `laporan-${item.report}${suffix}.xlsx`);
+      const suffix = form.range ? `_${form.range[0]}_${form.range[1]}` : '';
+      saveBlob(await reportApi.export(item.report, reportParams()), `laporan-${item.report}${suffix}.xlsx`);
     }
     ElMessage.success('File Excel berhasil diunduh');
     pickerOpen.value = false;
@@ -119,7 +184,7 @@ async function proceed() {
     <div class="page-header">
       <div>
         <h1>Export Data</h1>
-        <p>Semua export Excel CMS di satu tempat · tanggal mengikuti WIB</p>
+        <p>Semua export Excel CMS di satu tempat · filter sama dengan menu masing-masing · tanggal mengikuti WIB</p>
       </div>
     </div>
 
@@ -139,29 +204,110 @@ async function proceed() {
       </div>
     </section>
 
-    <!-- Pilih rentang tanggal -->
-    <el-dialog v-model="pickerOpen" :title="`Export ${active?.title ?? ''}`" width="460px" :close-on-click-modal="!downloading">
+    <!-- Filter export: sama dengan menu / tab Laporan asalnya -->
+    <el-dialog v-model="pickerOpen" :title="`Export ${active?.title ?? ''}`" width="520px" :close-on-click-modal="!downloading">
       <template v-if="active">
-        <p class="hint">{{ active.desc }}.</p>
-        <template v-if="active.dateLabel">
-          <div class="label">{{ active.dateLabel }}{{ active.dateRequired ? '' : ' (opsional)' }}</div>
-          <el-date-picker
-            v-model="range"
-            type="daterange"
-            unlink-panels
-            range-separator="s/d"
-            start-placeholder="Dari"
-            end-placeholder="Sampai"
-            value-format="YYYY-MM-DD"
-            format="DD MMM YYYY"
-            :shortcuts="shortcuts"
-            :clearable="!active.dateRequired"
-            style="width: 100%"
-          />
-          <p class="hint">{{ active.dateRequired ? 'Maksimal 366 hari.' : 'Kosongkan untuk export semua data.' }}</p>
-        </template>
-        <p v-else class="hint">Export semua data.</p>
-        <el-alert v-if="rangeError && range !== null" :title="rangeError" type="error" :closable="false" show-icon />
+        <p class="hint">{{ active.desc }}. Filter kosong = semua data.</p>
+        <el-form label-position="top" class="filters" @submit.prevent>
+          <!-- Data list / WhatsApp: search + filter menu asal -->
+          <template v-if="active.kind !== 'report'">
+            <el-form-item label="Cari">
+              <el-input v-model="form.search" placeholder="Cari..." clearable :prefix-icon="'Search'" />
+            </el-form-item>
+            <el-form-item v-for="flt in menuFilters" :key="flt.key" :label="flt.label">
+              <RelationSelect
+                v-if="flt.type === 'relation'"
+                v-model="form.filters[flt.key]"
+                :endpoint="flt.endpoint"
+                :label-key="flt.labelKey"
+                :sub-key="flt.subKey"
+                :placeholder="flt.preload === false ? `${flt.label} (ketik untuk cari)` : `Semua ${flt.label.toLowerCase()}`"
+                :preload="flt.preload !== false"
+                style="width: 100%"
+              />
+              <el-date-picker
+                v-else-if="flt.type === 'daterange'"
+                v-model="form.filters[flt.key]"
+                type="daterange"
+                value-format="YYYY-MM-DD"
+                format="DD MMM YYYY"
+                range-separator="s/d"
+                start-placeholder="Dari"
+                end-placeholder="Sampai"
+                :shortcuts="shortcuts"
+                :disabled-date="disabledDate"
+                unlink-panels
+                clearable
+                style="width: 100%"
+              />
+              <el-select v-else v-model="form.filters[flt.key]" :placeholder="`Semua ${flt.label.toLowerCase()}`" clearable style="width: 100%">
+                <el-option v-for="o in flt.options" :key="o.value" :label="o.label" :value="o.value" />
+              </el-select>
+            </el-form-item>
+          </template>
+
+          <!-- Laporan: filter tab Laporan -->
+          <template v-else>
+            <el-form-item v-if="has('range')" label="Rentang tanggal (maks. 366 hari)" required>
+              <el-date-picker
+                v-model="form.range"
+                type="daterange"
+                unlink-panels
+                range-separator="s/d"
+                start-placeholder="Dari"
+                end-placeholder="Sampai"
+                value-format="YYYY-MM-DD"
+                format="DD MMM YYYY"
+                :shortcuts="shortcuts"
+                :disabled-date="disabledDate"
+                :clearable="false"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item v-if="has('merchantId')" label="Outlet">
+              <el-select v-model="form.merchantId" placeholder="Semua outlet" clearable filterable style="width: 100%">
+                <el-option v-for="o in reportOptions.outlets" :key="o.id" :label="`${o.name} (${o.code})`" :value="o.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('categories')" label="Jenis menu">
+              <el-select v-model="form.categories" placeholder="Semua jenis menu" multiple collapse-tags collapse-tags-tooltip clearable filterable style="width: 100%">
+                <el-option v-for="c in reportOptions.categories" :key="c.value" :label="c.label" :value="c.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('menu')" label="Menu">
+              <el-input v-model="form.menu" placeholder="Cari nama / kode menu" clearable :prefix-icon="'Search'" />
+            </el-form-item>
+            <el-form-item v-if="has('challengeId')" label="Challenge">
+              <el-select v-model="form.challengeId" placeholder="Semua challenge" clearable filterable style="width: 100%">
+                <el-option v-for="c in reportOptions.challenges" :key="c.id" :label="c.title" :value="c.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('progressStatus')" label="Status">
+              <el-select v-model="form.status" placeholder="Semua status" clearable style="width: 100%">
+                <el-option v-for="st in PROGRESS_STATUS" :key="st.value" :label="st.label" :value="st.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('source')" label="Sumber">
+              <el-select v-model="form.source" placeholder="Semua sumber" clearable style="width: 100%">
+                <el-option v-for="st in REPORT_SOURCES" :key="st.value" :label="st.label" :value="st.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('voucherStatus')" label="Status">
+              <el-select v-model="form.status" placeholder="Semua status" clearable style="width: 100%">
+                <el-option v-for="(v, k) in REPORT_VOUCHER_STATUS" :key="k" :label="v[0]" :value="k" />
+              </el-select>
+            </el-form-item>
+            <el-form-item v-if="has('search')" label="Cari">
+              <el-input
+                v-model="form.search"
+                :placeholder="active.report === 'challenge-progress' ? 'Cari member (kode / nama / HP)' : 'Cari member / kode / nama voucher'"
+                clearable
+                :prefix-icon="'Search'"
+              />
+            </el-form-item>
+          </template>
+        </el-form>
+        <el-alert v-if="rangeError" :title="rangeError" type="error" :closable="false" show-icon />
       </template>
       <template #footer>
         <el-button :disabled="downloading" @click="pickerOpen = false">Batal</el-button>
@@ -171,7 +317,14 @@ async function proceed() {
       </template>
     </el-dialog>
 
-    <ExportDialog v-if="active?.kind === 'list'" v-model="listOpen" :endpoint="active.endpoint" :title="active.title" :params="listParams" :filter-labels="listLabels" />
+    <ExportDialog
+      v-if="active?.kind === 'list'"
+      v-model="listOpen"
+      :endpoint="resources[active.resource].endpoint"
+      :title="active.title"
+      :params="listDialogParams"
+      :filter-labels="listDialogLabels"
+    />
   </div>
 </template>
 
@@ -235,14 +388,12 @@ async function proceed() {
 .export-card .arrow {
   color: var(--el-text-color-placeholder);
 }
-.label {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 6px;
-}
 .hint {
   font-size: 12px;
   color: var(--el-text-color-secondary);
-  margin: 6px 0 12px;
+  margin: 0 0 12px;
+}
+.filters :deep(.el-form-item) {
+  margin-bottom: 12px;
 }
 </style>

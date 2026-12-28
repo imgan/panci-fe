@@ -6,6 +6,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { reportApi } from '@/api';
+import { PROGRESS_STATUS, REPORT_SOURCES, REPORT_VOUCHER_STATUS } from '@/config/reports';
 import { useAuthStore } from '@/stores/auth';
 import { datetime, date, num, rupiah, toLocalPhone } from '@/utils/format';
 
@@ -47,20 +48,8 @@ const loading = ref(false);
 const exporting = ref(false);
 const options = ref({ outlets: [], challenges: [], categories: [] });
 
-const SOURCES = [
-  { value: 'REWARD', label: 'Tukar Poin (Katalog Reward)' },
-  { value: 'CHALLENGE', label: 'Hadiah Challenge' },
-  { value: 'BIRTHDAY', label: 'Ulang Tahun' },
-  { value: 'INITIAL', label: 'Welcome (Initial)' },
-  { value: 'COMEBACK', label: 'Comeback' },
-  { value: 'CMS', label: 'CMS / Import' },
-];
-const VOUCHER_STATUS = { ACTIVE: ['Aktif', 'success'], USED: ['Terpakai', 'primary'], EXPIRED: ['Kedaluwarsa', 'info'], REFUNDED: ['Direfund', 'warning'] };
-const PROGRESS_STATUS = [
-  { value: 'ONGOING', label: 'Berjalan' },
-  { value: 'COMPLETED', label: 'Selesai (belum diklaim)' },
-  { value: 'CLAIMED', label: 'Selesai & diklaim' },
-];
+const SOURCES = REPORT_SOURCES;
+const VOUCHER_STATUS = REPORT_VOUCHER_STATUS;
 const CHALLENGE_TYPE = { SPEND: 'Belanja', TRANSACTIONS: 'Transaksi', OUTLETS: 'Outlet', ITEM_QTY: 'Qty Menu' };
 
 const categoryLabel = (c) => (c === '-' ? '(Tanpa kategori)' : c);
