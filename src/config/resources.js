@@ -200,6 +200,8 @@ function auditSummary(changes, row) {
 
 const merchantRel = { type: 'relation', endpoint: 'merchants', labelKey: 'name' };
 // Outlet voucher (bisa lebih dari satu): daftar nama outlet; kosong = semua outlet
+// Filter outlet bisa pilih banyak: dikirim ?merchantId=1,3 (berlaku / dihitung di salah satu outlet terpilih)
+const outletFilter = { key: 'merchantId', label: 'Outlet', ...merchantRel, multiple: true };
 const outletNames = (list) => (Array.isArray(list) && list.length ? list.map((m) => m.name).join(', ') : 'Semua Outlet');
 const cityRel = { type: 'relation', endpoint: 'cities', labelKey: 'name' };
 const brandRel = { type: 'relation', endpoint: 'brands', labelKey: 'name' };
@@ -496,7 +498,7 @@ export const resources = {
     filters: [
       { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
       { key: 'segment', label: 'Segmen', type: 'select', options: VOUCHER_SEGMENTS },
-      { key: 'merchantId', label: 'Outlet', ...merchantRel },
+      outletFilter,
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
     ],
     fields: [
@@ -590,6 +592,7 @@ export const resources = {
       { key: 'status', label: 'Status', type: 'select', options: VOUCHER_STATUS },
       { key: 'templateId', label: 'Master Voucher', ...templateRel },
       { key: 'voucherType', label: 'Tipe ESB', type: 'select', options: ESB_VOUCHER_TYPES },
+      outletFilter,
     ],
     fields: [
       {
@@ -641,7 +644,7 @@ export const resources = {
       { key: 'prerequisite.title', label: 'Terbuka Setelah', minWidth: 180, empty: '-' },
       { key: 'endAt', label: 'Periode', width: 220, format: (_v, row) => challengePeriod(row) },
       { key: 'rewardPoints', label: 'Hadiah', minWidth: 200, format: (_v, row) => challengeReward(row) },
-      { key: 'merchant.name', label: 'Outlet', width: 140, empty: 'Semua Outlet' },
+      { key: 'merchants', label: 'Outlet', width: 160, format: outletNames },
       { key: 'participants', label: 'Peserta', width: 90, type: 'number' },
       { key: 'completed', label: 'Selesai', width: 90, type: 'number' },
       { key: 'isActive', label: 'Status', width: 120, type: 'badge', badge: (_v, row) => challengeStatus(row) },
@@ -650,6 +653,7 @@ export const resources = {
       { key: 'kind', label: 'Jenis', type: 'select', options: CHALLENGE_KINDS },
       { key: 'type', label: 'Jenis Target', type: 'select', options: CHALLENGE_TYPES },
       { key: 'isActive', label: 'Status', type: 'select', options: BOOL_FILTER },
+      outletFilter,
     ],
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, full: true, placeholder: 'Pancious Explorer: Spend Rp5M' },
@@ -695,7 +699,16 @@ export const resources = {
       { key: 'endAt', label: 'Berakhir (selesaikan sebelum)', type: 'date', required: true },
       { key: 'voucherTemplateId', label: 'Hadiah Voucher', type: 'relation', endpoint: 'voucher-templates', labelKey: 'title', placeholder: 'Pilih master voucher (opsional)' },
       { key: 'rewardPoints', label: 'Hadiah Poin', type: 'number', min: 0, step: 10, default: 0 },
-      { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = transaksi di semua outlet dihitung' },
+      {
+        key: 'merchantIds',
+        label: 'Outlet',
+        ...merchantRel,
+        multiple: true,
+        optionsKey: 'merchants',
+        default: () => [],
+        placeholder: 'Kosong = transaksi di semua outlet dihitung',
+        tooltip: 'Bisa pilih lebih dari satu outlet. Hanya transaksi di outlet terpilih yang dihitung; kosong = semua outlet',
+      },
       { key: 'isActive', label: 'Aktif', type: 'switch', default: true },
       // Tiga tab detail challenge di aplikasi mobile
       { key: 'description', label: 'Deskripsi', type: 'textarea', full: true, rows: 5, placeholder: 'Every brunch, dinner, and after-work drink adds up...' },
