@@ -93,6 +93,8 @@ export const notificationApi = {
 export const voucherApi = {
   ...resourceApi('vouchers'),
   markUsed: (id) => http.patch(`/vouchers/${id}/use`),
+  // Progres penerbitan voucher ke semua member aktif
+  allMembersStatus: (jobId) => http.get(`/vouchers/all-members/${jobId}`),
 };
 
 // Menu Konfigurasi: konversi Rp → poin & minimal hari terdaftar voucher ulang tahun
