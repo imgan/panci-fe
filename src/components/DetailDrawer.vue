@@ -113,7 +113,7 @@ const LABELS = {
   recordId: 'ID Data',
 };
 const MONEY = new Set(['minSpend', 'amount', 'subtotal', 'voucherDiscount', 'total', 'netAmount', 'spend365']);
-const HIDDEN = new Set(['id', 'items', 'changes', 'payload', 'permissions', 'createdAt', 'updatedAt', 'passwordHash', 'keyHash', 'foodPreferences', 'printFrontKitchen', 'printBackKitchen', 'printBar']);
+const HIDDEN = new Set(['id', 'items', 'changes', 'payload', 'permissions', 'createdAt', 'updatedAt', 'passwordHash', 'keyHash', 'foodPreferences', 'printFrontKitchen', 'printBackKitchen', 'printBar', 'merchantIds']);
 
 // Label fallback: camelCase -> kata terpisah
 const humanize = (k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());

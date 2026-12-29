@@ -145,7 +145,7 @@ const tierProgress = computed(() => {
               <el-table :data="member.vouchers" size="small">
                 <el-table-column prop="code" label="Kode" width="160" />
                 <el-table-column prop="title" label="Judul" min-width="180" show-overflow-tooltip />
-                <el-table-column label="Outlet" min-width="140"><template #default="{ row }">{{ row.merchant?.name ?? 'Semua Outlet' }}</template></el-table-column>
+                <el-table-column label="Outlet" min-width="140"><template #default="{ row }">{{ row.merchants?.length ? row.merchants.map((m) => m.name).join(', ') : 'Semua Outlet' }}</template></el-table-column>
                 <el-table-column label="Berlaku s/d" width="120"><template #default="{ row }">{{ date(row.validUntil) }}</template></el-table-column>
                 <el-table-column label="Status" width="110">
                   <template #default="{ row }"><el-tag :type="VSTATUS[row.status][1]" size="small">{{ VSTATUS[row.status][0] }}</el-tag></template>
