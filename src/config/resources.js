@@ -199,6 +199,8 @@ function auditSummary(changes, row) {
 }
 
 const merchantRel = { type: 'relation', endpoint: 'merchants', labelKey: 'name' };
+// Outlet voucher (bisa lebih dari satu): daftar nama outlet; kosong = semua outlet
+const outletNames = (list) => (Array.isArray(list) && list.length ? list.map((m) => m.name).join(', ') : 'Semua Outlet');
 const cityRel = { type: 'relation', endpoint: 'cities', labelKey: 'name' };
 const brandRel = { type: 'relation', endpoint: 'brands', labelKey: 'name' };
 const memberRel = { type: 'relation', endpoint: 'members', labelKey: 'fullName', subKey: 'memberCode' };
@@ -442,7 +444,7 @@ export const resources = {
       { key: 'imageUrl', label: 'Gambar', width: 96, type: 'image' },
       { key: 'title', label: 'Judul', minWidth: 200 },
       { key: 'voucherTemplate.title', label: 'Master Voucher', minWidth: 200, empty: '-' },
-      { key: 'voucherTemplate.merchant.name', label: 'Outlet', minWidth: 150, empty: 'Semua Outlet' },
+      { key: 'voucherTemplate.merchants', label: 'Outlet', minWidth: 150, format: outletNames },
       { key: 'category', label: 'Kategori', width: 140 },
       { key: 'cost', label: 'Biaya Poin', width: 110, type: 'number', sortable: true },
       { key: 'stock', label: 'Stok', width: 120, sortable: true, format: (v) => (v === 0 ? 'Tidak terbatas' : Number(v).toLocaleString('id-ID')) },
@@ -483,7 +485,7 @@ export const resources = {
       { key: 'segment', label: 'Segmen', width: 120, type: 'segment', segment: segmentInfo, empty: 'Reguler' },
       { key: 'amount', label: 'Nilai', minWidth: 160, format: voucherValue },
       { key: 'minSpend', label: 'Min. Belanja', width: 130, type: 'currency' },
-      { key: 'merchant.name', label: 'Outlet', minWidth: 150, empty: 'Semua Outlet' },
+      { key: 'merchants', label: 'Outlet', minWidth: 150, format: outletNames },
       { key: 'validDays', label: 'Masa Berlaku', width: 120, format: (v) => `${v} hari` },
       { key: 'validFrom', label: 'Periode', width: 200, format: (_v, row) => voucherPeriod(row) },
       { key: 'usableDays', label: 'Hari Pakai', width: 140, format: usableDaysLabel },
@@ -529,7 +531,16 @@ export const resources = {
       { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
-      { key: 'merchantId', label: 'Outlet', ...merchantRel, placeholder: 'Kosong = berlaku di semua outlet' },
+      {
+        key: 'merchantIds',
+        label: 'Outlet',
+        ...merchantRel,
+        multiple: true,
+        optionsKey: 'merchants',
+        default: () => [],
+        placeholder: 'Kosong = berlaku di semua outlet',
+        tooltip: 'Bisa pilih lebih dari satu outlet. Voucher hanya bisa dipakai di outlet yang dipilih; kosong = semua outlet',
+      },
       { key: 'validDays', label: 'Masa Berlaku (hari sejak terbit)', type: 'number', min: 1, default: 30, required: true, onChange: syncUntilFromDays, tooltip: 'Bila Mulai Berlaku diisi, Batas Akhir otomatis = Mulai Berlaku + masa berlaku' },
       { key: 'validFrom', label: 'Mulai Berlaku (opsional)', type: 'date', placeholder: 'Voucher belum bisa dipakai sebelum tanggal ini', onChange: syncUntilFromDays },
       { key: 'validUntil', label: 'Batas Akhir (opsional)', type: 'date', placeholder: 'Voucher tidak berlaku melewati tanggal ini', onChange: syncDaysFromRange, tooltip: 'Bila Mulai Berlaku diisi, Masa Berlaku otomatis = selisih hari Mulai Berlaku s/d Batas Akhir' },
@@ -567,7 +578,7 @@ export const resources = {
       { key: 'title', label: 'Voucher', minWidth: 200 },
       { key: 'voucherType', label: 'Tipe ESB', width: 170, type: 'enum', options: ESB_VOUCHER_TYPES },
       { key: 'reward.title', label: 'Dari Reward', minWidth: 150, empty: 'Diterbitkan admin' },
-      { key: 'merchant.name', label: 'Outlet', minWidth: 140, empty: 'Semua Outlet' },
+      { key: 'merchants', label: 'Outlet', minWidth: 140, format: outletNames },
       { key: 'validUntil', label: 'Berlaku s/d', width: 130, type: 'date', sortable: true },
       { key: 'usableDays', label: 'Hari Pakai', width: 140, format: usableDaysLabel },
       { key: 'status', label: 'Status', width: 120, type: 'enum', options: VOUCHER_STATUS },
