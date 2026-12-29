@@ -1,4 +1,4 @@
-<!-- Detail member: profil, poin, voucher & riwayat transaksi -->
+<!-- Detail member: profil, poin, voucher, riwayat poin & histori transaksi (E-Receipt) -->
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 
@@ -152,7 +152,7 @@ const tierProgress = computed(() => {
                 </el-table-column>
               </el-table>
             </el-tab-pane>
-            <el-tab-pane :label="`Transaksi (${counts.transactions ?? 0})`">
+            <el-tab-pane :label="`Riwayat Poin (${counts.transactions ?? 0})`">
               <el-table :data="member.transactions" size="small">
                 <el-table-column label="Waktu" width="150"><template #default="{ row }">{{ datetime(row.createdAt) }}</template></el-table-column>
                 <el-table-column prop="type" label="Tipe" width="110" />
@@ -182,6 +182,29 @@ const tierProgress = computed(() => {
                   </template>
                 </el-table-column>
               </el-table>
+            </el-tab-pane>
+            <!-- Histori transaksi belanja: E-Receipt member (20 terbaru) -->
+            <el-tab-pane :label="`Histori Transaksi (${counts.receipts ?? 0})`">
+              <el-table :data="member.receipts" size="small">
+                <el-table-column label="Waktu" width="150"><template #default="{ row }">{{ datetime(row.transactedAt) }}</template></el-table-column>
+                <el-table-column prop="invoice" label="Invoice" min-width="170" show-overflow-tooltip />
+                <el-table-column label="Outlet" min-width="140" show-overflow-tooltip><template #default="{ row }">{{ row.merchant?.name ?? '-' }}</template></el-table-column>
+                <el-table-column label="Total" width="120" align="right"><template #default="{ row }">{{ rupiah(row.total) }}</template></el-table-column>
+                <el-table-column label="Poin" width="80" align="right">
+                  <template #default="{ row }"><span :class="row.pointsEarned > 0 ? 'pts-plus' : 'muted'">{{ row.pointsEarned > 0 ? '+' : '' }}{{ num(row.pointsEarned) }}</span></template>
+                </el-table-column>
+                <el-table-column label="Status" width="110">
+                  <template #default="{ row }">
+                    <el-tag v-if="row.isVoid" type="danger" size="small">Void</el-tag>
+                    <el-tag v-else-if="row.isSuspicious" type="warning" size="small">Mencurigakan</el-tag>
+                    <el-tag v-else type="success" size="small">Selesai</el-tag>
+                  </template>
+                </el-table-column>
+                <template #empty>Belum ada transaksi</template>
+              </el-table>
+              <p v-if="(counts.receipts ?? 0) > (member.receipts?.length ?? 0)" class="muted more">
+                Menampilkan {{ member.receipts.length }} transaksi terbaru. Transaksi lainnya ada di menu E-Receipt.
+              </p>
             </el-tab-pane>
           </el-tabs>
         </el-col>
@@ -274,5 +297,6 @@ const tierProgress = computed(() => {
   }
 }
 h3 { margin: 0 0 12px; font-size: 16px; }
+.more { margin: 8px 0 0; font-size: 12px; }
 .page-header h1 { margin-top: 4px; }
 </style>

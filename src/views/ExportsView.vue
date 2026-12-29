@@ -1,7 +1,8 @@
 <!-- Export Data: semua export Excel CMS dalam satu halaman (export di menu masing-masing tetap ada).
      Filter tiap kartu = filter menu asalnya (search, filter tabel, rentang tanggal / filter laporan).
      Data list (Member, E-Receipt, Riwayat Poin, Voucher Member) lewat popup jumlah data (per 5.000 baris, > 1 file = ZIP);
-     Laporan WhatsApp & Laporan langsung diunduh. Kartu hanya tampil bila admin punya permission export-nya. -->
+     Laporan WhatsApp & Laporan langsung diunduh. Kartu hanya tampil bila admin punya permission export-nya.
+     Rentang tanggal wajib diisi & hanya bisa sampai 3 bulan ke belakang dari hari ini (default 30 hari terakhir). -->
 <script setup>
 import dayjs from 'dayjs';
 import { ElMessage } from 'element-plus';
@@ -21,7 +22,7 @@ const auth = useAuthStore();
 
 // kind: list = popup jumlah data (/{resource}/export/info), direct = langsung unduh, report = Laporan
 // list / direct: filter = filter menu asalnya (resources[resource].filters); bila menu tidak punya filter tanggal,
-// ditambah rentang tanggal opsional (dateLabel). report: fields = filter tab Laporan yang sama.
+// ditambah rentang tanggal (dateLabel). report: fields = filter tab Laporan yang sama.
 const ITEMS = [
   { key: 'members', group: 'Data', title: 'Member', desc: 'Data member, tier, poin & kontak', icon: 'User', kind: 'list', resource: 'members', dateLabel: 'Tanggal daftar' },
   { key: 'receipts', group: 'Data', title: 'E-Receipt', desc: 'Struk transaksi kasir dari POS', icon: 'Tickets', kind: 'list', resource: 'receipts' },
@@ -31,6 +32,7 @@ const ITEMS = [
   { key: 'sales', group: 'Laporan', title: 'Penjualan per Outlet', desc: 'Omset per outlet, penjualan per menu & jenis menu', icon: 'Histogram', kind: 'report', report: 'sales', fields: ['range', 'merchantId', 'categories', 'menu'] },
   { key: 'voucher-usage', group: 'Laporan', title: 'Voucher Terpakai per Member', desc: 'Pemakaian voucher per member', icon: 'Discount', kind: 'report', report: 'voucher-usage', fields: ['range', 'merchantId', 'search'] },
   { key: 'challenge-progress', group: 'Laporan', title: 'Progres Challenge', desc: 'Progres semua member di setiap challenge', icon: 'Trophy', kind: 'report', report: 'challenge-progress', fields: ['challengeId', 'progressStatus', 'search'] },
+  { key: 'audit', group: 'Laporan', title: 'Report for Audit', desc: 'Transaksi member per struk & mutasi poin (format audit)', icon: 'DocumentChecked', kind: 'report', report: 'audit', file: 'report-for-audit', fields: ['range', 'merchantId', 'search'] },
   { key: 'voucher-claims', group: 'Laporan', title: 'Voucher Di-claim', desc: 'Voucher yang diterbitkan / di-claim member', icon: 'Present', kind: 'report', report: 'voucher-claims', fields: ['range', 'source', 'voucherStatus', 'search'] },
 ];
 const perm = (item) => (item.kind === 'report' ? 'reports' : item.resource);
@@ -41,6 +43,10 @@ const groups = computed(() =>
     .filter((g) => g.items.length),
 );
 
+// Data export maksimal 3 bulan ke belakang: tanggal paling awal = hari ini - 3 bulan
+const BACK_MONTHS = 3;
+const minDate = () => dayjs().subtract(BACK_MONTHS, 'month').startOf('day');
+const minDateText = () => fmtDate(minDate().toDate());
 const d = (n) => dayjs().subtract(n, 'day').toDate();
 const shortcuts = [
   { text: 'Hari ini', value: () => [d(0), d(0)] },
@@ -48,27 +54,30 @@ const shortcuts = [
   { text: '30 hari terakhir', value: () => [d(29), d(0)] },
   { text: 'Bulan ini', value: () => [dayjs().startOf('month').toDate(), d(0)] },
   { text: 'Bulan lalu', value: () => [dayjs().subtract(1, 'month').startOf('month').toDate(), dayjs().subtract(1, 'month').endOf('month').toDate()] },
-  { text: '90 hari terakhir', value: () => [d(89), d(0)] },
-  { text: 'Tahun ini', value: () => [dayjs().startOf('year').toDate(), d(0)] },
+  { text: '3 bulan terakhir', value: () => [minDate().toDate(), d(0)] },
 ];
-const disabledDate = (t) => dayjs(t).isAfter(dayjs(), 'day');
-// Default rentang Laporan sama dengan halaman Laporan: 30 hari terakhir
-const defaultRange = () => [dayjs().subtract(29, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')];
+// Tanggal setelah hari ini / sebelum 3 bulan ke belakang tidak bisa dipilih
+const disabledDate = (t) => dayjs(t).isAfter(dayjs(), 'day') || dayjs(t).isBefore(minDate(), 'day');
+const beforeMin = (range) => Array.isArray(range) && !!range[0] && dayjs(range[0]).isBefore(minDate(), 'day');
+// Default rentang: 30 hari terakhir
+const defaultRange = () => lastDaysRange();
 
 const active = ref(null);
 const pickerOpen = ref(false);
 const downloading = ref(false);
 const form = reactive({ search: '', filters: {}, range: null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
 
-// Filter menu asal (list / direct), plus rentang tanggal opsional bila menu tidak punya filter tanggal
-const menuFilters = computed(() => {
-  const item = active.value;
+// Filter menu asal (list / direct), plus rentang tanggal bila menu tidak punya filter tanggal; di sini tanggal selalu wajib
+const filtersOf = (item) => {
   if (!item || item.kind === 'report') return [];
   const filters = resources[item.resource]?.filters ?? [];
-  const hasDate = filters.some((f) => f.type === 'daterange');
-  return hasDate || !item.dateLabel ? filters : [{ key: 'date', label: item.dateLabel, type: 'daterange' }, ...filters];
-});
+  const ownDate = filters.some((f) => f.type === 'daterange');
+  const list = ownDate || !item.dateLabel ? filters : [{ key: 'date', label: item.dateLabel, type: 'daterange' }, ...filters];
+  return list.map((f) => (f.type === 'daterange' ? { ...f, required: true } : f));
+};
+const menuFilters = computed(() => filtersOf(active.value));
 const has = (field) => !!active.value?.fields?.includes(field);
+const hasDate = computed(() => has('range') || menuFilters.value.some((f) => f.type === 'daterange'));
 
 // Pilihan filter Laporan (outlet, jenis menu, challenge); butuh permission lihat Laporan
 const reportOptions = ref({ outlets: [], challenges: [], categories: [] });
@@ -85,9 +94,9 @@ async function loadReportOptions() {
 
 function open(item) {
   active.value = item;
-  // Filter tanggal wajib menu asal (E-Receipt / Riwayat Poin): default 30 hari terakhir
-  const requiredDates = (resources[item.resource]?.filters ?? []).filter((f) => f.type === 'daterange' && f.required);
-  Object.assign(form, { search: '', filters: Object.fromEntries(requiredDates.map((f) => [f.key, lastDaysRange()])), range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
+  // Filter tanggal (wajib): default 30 hari terakhir
+  const dates = filtersOf(item).filter((f) => f.type === 'daterange');
+  Object.assign(form, { search: '', filters: Object.fromEntries(dates.map((f) => [f.key, defaultRange()])), range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
   if (item.kind === 'report') loadReportOptions();
   pickerOpen.value = true;
 }
@@ -99,11 +108,13 @@ const rangeLimit = (flt) => (rangeLimits[flt.key] ??= createRangeLimit(flt.maxDa
 const rangeError = computed(() => {
   const missing = menuFilters.value.find((f) => f.type === 'daterange' && f.required && !form.filters[f.key]?.length);
   if (missing) return `${missing.label} wajib diisi`;
+  const old = menuFilters.value.find((f) => f.type === 'daterange' && beforeMin(form.filters[f.key]));
+  if (old) return `${old.label} paling awal ${minDateText()} (maks. ${BACK_MONTHS} bulan ke belakang)`;
   const over = menuFilters.value.find((f) => exceedsRange(form.filters[f.key], f.maxDays));
   if (over) return `Rentang ${over.label.toLowerCase()} maksimal ${over.maxDays} hari`;
   if (!has('range')) return '';
   if (!form.range) return 'Pilih rentang tanggal';
-  if (dayjs(form.range[1]).diff(dayjs(form.range[0]), 'day') + 1 > 366) return 'Rentang tanggal laporan maksimal 366 hari';
+  if (beforeMin(form.range)) return `Tanggal paling awal ${minDateText()} (maks. ${BACK_MONTHS} bulan ke belakang)`;
   return '';
 });
 
@@ -178,7 +189,7 @@ async function proceed() {
       saveBlob(await exportApi.download(resources[item.resource].endpoint, listParams()), `${item.file}-${dayjs().format('YYYYMMDD-HHmm')}.xlsx`);
     } else {
       const suffix = form.range ? `_${form.range[0]}_${form.range[1]}` : '';
-      saveBlob(await reportApi.export(item.report, reportParams()), `laporan-${item.report}${suffix}.xlsx`);
+      saveBlob(await reportApi.export(item.report, reportParams()), `${item.file ?? `laporan-${item.report}`}${suffix}.xlsx`);
     }
     ElMessage.success('File Excel berhasil diunduh');
     pickerOpen.value = false;
@@ -218,7 +229,9 @@ async function proceed() {
     <!-- Filter export: sama dengan menu / tab Laporan asalnya -->
     <el-dialog v-model="pickerOpen" :title="`Export ${active?.title ?? ''}`" width="520px" :close-on-click-modal="!downloading">
       <template v-if="active">
-        <p class="hint">{{ active.desc }}. Filter kosong = semua data.</p>
+        <p class="hint">
+          {{ active.desc }}. Filter lain kosong = semua data<template v-if="hasDate">; data bisa diexport sampai {{ BACK_MONTHS }} bulan ke belakang (mulai {{ minDateText() }})</template>.
+        </p>
         <el-form label-position="top" class="filters" @submit.prevent>
           <!-- Data list / WhatsApp: search + filter menu asal -->
           <template v-if="active.kind !== 'report'">
@@ -256,13 +269,15 @@ async function proceed() {
               <el-select v-else v-model="form.filters[flt.key]" :placeholder="`Semua ${flt.label.toLowerCase()}`" clearable style="width: 100%">
                 <el-option v-for="o in flt.options" :key="o.value" :label="o.label" :value="o.value" />
               </el-select>
-              <div v-if="flt.type === 'daterange' && flt.maxDays" class="field-hint">{{ flt.required ? 'Wajib diisi, maksimal' : 'Maksimal' }} {{ flt.maxDays }} hari</div>
+              <div v-if="flt.type === 'daterange'" class="field-hint">
+                Wajib diisi, paling awal {{ minDateText() }}{{ flt.maxDays ? `, maksimal ${flt.maxDays} hari` : '' }}
+              </div>
             </el-form-item>
           </template>
 
           <!-- Laporan: filter tab Laporan -->
           <template v-else>
-            <el-form-item v-if="has('range')" label="Rentang tanggal (maks. 366 hari)" required>
+            <el-form-item v-if="has('range')" label="Rentang tanggal" required>
               <el-date-picker
                 v-model="form.range"
                 type="daterange"
@@ -277,6 +292,7 @@ async function proceed() {
                 :clearable="false"
                 style="width: 100%"
               />
+              <div class="field-hint">Paling awal {{ minDateText() }} ({{ BACK_MONTHS }} bulan ke belakang)</div>
             </el-form-item>
             <el-form-item v-if="has('merchantId')" label="Outlet">
               <el-select v-model="form.merchantId" placeholder="Semua outlet" clearable filterable style="width: 100%">
@@ -314,7 +330,7 @@ async function proceed() {
             <el-form-item v-if="has('search')" label="Cari">
               <el-input
                 v-model="form.search"
-                :placeholder="active.report === 'challenge-progress' ? 'Cari member (kode / nama / HP)' : 'Cari member / kode / nama voucher'"
+                :placeholder="active.report === 'challenge-progress' ? 'Cari member (kode / nama / HP)' : active.report === 'audit' ? 'Cari member (kode / nama / HP / email) atau invoice' : 'Cari member / kode / nama voucher'"
                 clearable
                 :prefix-icon="'Search'"
               />

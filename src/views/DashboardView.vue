@@ -86,6 +86,7 @@ const voucherSeries = computed(() => [
   { key: 'i', label: 'Diterbitkan', color: C1, values: col('vouchersIssued') },
   { key: 'u', label: 'Dipakai', color: C2, values: col('vouchersUsed') },
 ]);
+const newMemberSeries = computed(() => [{ key: 'nm', label: 'Member baru', color: C1, values: col('newMembers') }]);
 const pointSeries = computed(() => [
   { key: 'e', label: 'Diterbitkan', color: C1, values: col('pointsEarned') },
   { key: 'r', label: 'Ditukar', color: C2, values: col('pointsRedeemed') },
@@ -121,8 +122,35 @@ const loyaltyTiles = computed(() => {
   ];
 });
 
+// Ringkasan member baru di periode terpilih: sumber pendaftaran & yang sudah bertransaksi
+const newMemberTiles = computed(() => {
+  const m = data.value?.newMemberStats;
+  if (!m) return [];
+  const share = (n) => (m.total ? `${Math.round((n / m.total) * 100)}% dari member baru` : '-');
+  return [
+    { label: 'Member baru', value: num(m.total), delta: delta(m.total, m.previous), sub: `Periode sebelumnya ${num(m.previous)}` },
+    { label: 'Daftar via aplikasi', value: num(m.app), sub: share(m.app) },
+    { label: 'Dari CMS / import', value: num(m.total - m.app), sub: share(m.total - m.app) },
+    { label: 'Sudah bertransaksi', value: num(m.transacted), sub: share(m.transacted) },
+  ];
+});
+
+// Sebaran tier: % dari total member & pertumbuhan y.o.y (null = tidak ada pembanding 1 tahun lalu)
+const tierRows = computed(() => {
+  const s = summary.value;
+  if (!s) return [];
+  const rows = [...s.tiers];
+  if (s.noTier?.members) rows.push({ id: 'none', name: 'Tanpa tier', minSpend: null, ...s.noTier });
+  return rows;
+});
+function yoyBadge(row) {
+  if (row.yoy == null) return row.members ? { text: 'Baru (1 thn lalu 0)', cls: 'flat' } : { text: '-', cls: 'flat' };
+  return { text: `${row.yoy >= 0 ? '▲' : '▼'} ${Math.abs(row.yoy).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% y.o.y`, cls: row.yoy >= 0 ? 'up' : 'down' };
+}
+const pctText = (v) => `${Number(v ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+
 const maxOutlet = computed(() => Math.max(1, ...(data.value?.topOutlets ?? []).map((o) => o.omset)));
-const maxTier = computed(() => Math.max(1, ...(summary.value?.tiers ?? []).map((t) => t.members)));
+const maxTier = computed(() => Math.max(1, ...tierRows.value.map((t) => t.members)));
 const periodText = computed(() => {
   const r = data.value?.range;
   if (!r) return '';
@@ -206,6 +234,24 @@ const periodText = computed(() => {
           </el-col>
         </el-row>
 
+        <div class="card" style="margin-bottom: 16px">
+          <div class="section-title">
+            <h3>Member baru {{ grainLabel }}</h3>
+            <RouterLink to="/members">Semua member</RouterLink>
+          </div>
+          <el-row :gutter="16">
+            <el-col v-for="t in newMemberTiles" :key="t.label" :xs="12" :lg="6" style="margin-bottom: 12px">
+              <div class="mini">
+                <span class="muted">{{ t.label }}</span>
+                <strong>{{ t.value }}</strong>
+                <span v-if="t.delta" class="delta" :class="t.delta.cls">{{ t.delta.text }}</span>
+                <span class="muted">{{ t.sub }}</span>
+              </div>
+            </el-col>
+          </el-row>
+          <TimeSeriesChart :labels="axisLabels" :tooltip-labels="tipLabels" :series="newMemberSeries" :format="num" />
+        </div>
+
         <el-row :gutter="16">
           <el-col :xs="24" :lg="12" style="margin-bottom: 16px">
             <div class="card fill">
@@ -261,11 +307,25 @@ const periodText = computed(() => {
       <el-col :xs="24" :lg="8" style="margin-bottom: 16px">
         <div class="card">
           <h3>Sebaran tier</h3>
-          <div v-for="t in summary.tiers" :key="t.id" class="hbar">
-            <div class="hbar-head"><span>{{ t.name }}</span><b>{{ num(t.members) }} member</b></div>
+          <div v-for="t in tierRows" :key="t.id" class="hbar">
+            <div class="hbar-head"><span>{{ t.name }} <b class="pct">{{ pctText(t.percent) }}</b></span><b>{{ num(t.members) }} member</b></div>
             <div class="track"><div class="fillbar" :style="{ width: `${(t.members / maxTier) * 100}%` }" /></div>
-            <span class="muted">min. belanja {{ rupiah(t.minSpend) }} / 365 hari</span>
+            <div class="hbar-foot">
+              <span class="muted">{{ t.minSpend == null ? 'Belum dievaluasi' : `min. belanja ${rupiah(t.minSpend)} / 365 hari` }}</span>
+              <el-tooltip :content="`1 tahun lalu (${summary.tierYoy.date}): ${num(t.yearAgo)} member`" placement="top">
+                <span class="delta" :class="yoyBadge(t).cls">{{ yoyBadge(t).text }}</span>
+              </el-tooltip>
+            </div>
           </div>
+          <div class="tier-total">
+            <span>Total {{ num(summary.totals.members) }} member</span>
+            <span class="delta" :class="yoyBadge({ members: summary.totals.members, yoy: summary.tierYoy.yoy }).cls">
+              {{ yoyBadge({ members: summary.totals.members, yoy: summary.tierYoy.yoy }).text }}
+            </span>
+          </div>
+          <p class="muted note">
+            % = porsi dari total member. y.o.y dibanding sebaran per {{ summary.tierYoy.date }}, diestimasi ulang dari belanja 365 hari sebelum tanggal tersebut (tier tidak menyimpan riwayat).
+          </p>
         </div>
       </el-col>
     </el-row>
@@ -312,6 +372,17 @@ h3 { margin: 0 0 12px; font-size: 16px; }
   a { color: var(--el-color-primary); font-size: 13px; text-decoration: none; }
 }
 .hbar { margin-bottom: 12px; }
+.hbar-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.pct { margin-left: 6px; color: var(--pc-muted); font-weight: 600; }
+.tier-total { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--el-border-color-lighter); font-size: 13px; font-weight: 600; }
+.note { margin: 8px 0 0; font-size: 11px; line-height: 1.4; }
+.mini {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  strong { font-size: 20px; letter-spacing: -0.02em; }
+  .muted { font-size: 12px; }
+}
 .hbar-head {
   display: flex;
   justify-content: space-between;
