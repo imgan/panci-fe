@@ -177,7 +177,11 @@ function exportFilterLabels() {
   const labels = query.search ? [`Cari: ${query.search}`] : [];
   for (const f of res.value.filters ?? []) {
     const v = query.filters[f.key];
-    if (v === null || v === undefined || v === '') continue;
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) continue;
+    if (f.type === 'relation' && f.multiple) {
+      labels.push(`${f.label} (${v.length} dipilih)`);
+      continue;
+    }
     if (Array.isArray(v)) {
       labels.push(`${f.label}: ${v.map(fmtDate).join(' – ')}`);
       continue;
@@ -237,7 +241,11 @@ function openAdjust(row) {
 onMounted(() => {
   for (const flt of res.value.filters ?? []) {
     const raw = route.query[flt.key];
-    if (raw !== undefined && raw !== '') query.filters[flt.key] = flt.type === 'relation' ? Number(raw) : String(raw);
+    if (raw !== undefined && raw !== '') {
+      // Filter relasi multiple dari URL: ?merchantId=1,3
+      if (flt.type === 'relation' && flt.multiple) query.filters[flt.key] = String(raw).split(',').map(Number).filter((n) => n > 0);
+      else query.filters[flt.key] = flt.type === 'relation' ? Number(raw) : String(raw);
+    }
     // Filter tanggal wajib: default 30 hari terakhir
     if (flt.type === 'daterange' && flt.required && !query.filters[flt.key]) query.filters[flt.key] = lastDaysRange();
   }
@@ -284,6 +292,8 @@ async function recalculate(row) {
             :sub-key="flt.subKey"
             :placeholder="flt.preload === false ? `${flt.label} (ketik untuk cari)` : flt.label"
             :preload="flt.preload !== false"
+            :multiple="!!flt.multiple"
+            collapse-tags
             style="width: 220px"
             @update:model-value="onFilter"
           />

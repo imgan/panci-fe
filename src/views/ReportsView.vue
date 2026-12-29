@@ -38,8 +38,8 @@ const defaultRange = () => [dayjs().subtract(29, 'day').format('YYYY-MM-DD'), da
 
 // Filter, hasil & pagination per tab
 const state = reactive({
-  sales: { range: defaultRange(), merchantId: null, categories: [], menu: '', data: null },
-  'voucher-usage': { range: defaultRange(), merchantId: null, search: '', page: 1, limit: 20, data: null },
+  sales: { range: defaultRange(), merchantId: [], categories: [], menu: '', data: null },
+  'voucher-usage': { range: defaultRange(), merchantId: [], search: '', page: 1, limit: 20, data: null },
   'challenge-progress': { challengeId: null, status: null, search: '', page: 1, limit: 20, data: null },
   'voucher-claims': { range: defaultRange(), source: null, status: null, search: '', page: 1, limit: 20, data: null },
 });
@@ -67,7 +67,8 @@ function params(name = tab.value, withPage = true) {
   const p = {
     from: s.range?.[0],
     to: s.range?.[1],
-    merchantId: s.merchantId,
+    // Outlet bisa lebih dari satu: dikirim merchantId=1,3
+    merchantId: s.merchantId?.length ? s.merchantId.join(',') : undefined,
     categories: s.categories?.length ? s.categories.join(',') : undefined,
     menu: s.menu?.trim() || undefined,
     search: s.search?.trim() || undefined,
@@ -179,7 +180,7 @@ const categoryMax = computed(() => Math.max(1, ...(state.sales.data?.categories 
           style="max-width: 300px"
           @change="reload"
         />
-        <el-select v-if="'merchantId' in cur" v-model="cur.merchantId" placeholder="Semua outlet" clearable filterable style="width: 220px" @change="reload">
+        <el-select v-if="'merchantId' in cur" v-model="cur.merchantId" placeholder="Semua outlet" multiple collapse-tags collapse-tags-tooltip clearable filterable style="width: 240px" @change="reload">
           <el-option v-for="o in options.outlets" :key="o.id" :label="`${o.name} (${o.code})`" :value="o.id" />
         </el-select>
         <template v-if="tab === 'sales'">

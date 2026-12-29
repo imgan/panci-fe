@@ -65,7 +65,7 @@ const defaultRange = () => lastDaysRange();
 const active = ref(null);
 const pickerOpen = ref(false);
 const downloading = ref(false);
-const form = reactive({ search: '', filters: {}, range: null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
+const form = reactive({ search: '', filters: {}, range: null, merchantId: [], categories: [], menu: '', challengeId: null, status: null, source: null });
 
 // Filter menu asal (list / direct), plus rentang tanggal bila menu tidak punya filter tanggal; di sini tanggal selalu wajib
 const filtersOf = (item) => {
@@ -96,7 +96,7 @@ function open(item) {
   active.value = item;
   // Filter tanggal (wajib): default 30 hari terakhir
   const dates = filtersOf(item).filter((f) => f.type === 'daterange');
-  Object.assign(form, { search: '', filters: Object.fromEntries(dates.map((f) => [f.key, defaultRange()])), range: has('range') ? defaultRange() : null, merchantId: null, categories: [], menu: '', challengeId: null, status: null, source: null });
+  Object.assign(form, { search: '', filters: Object.fromEntries(dates.map((f) => [f.key, defaultRange()])), range: has('range') ? defaultRange() : null, merchantId: [], categories: [], menu: '', challengeId: null, status: null, source: null });
   if (item.kind === 'report') loadReportOptions();
   pickerOpen.value = true;
 }
@@ -126,7 +126,7 @@ const reportParams = () =>
   clean({
     from: form.range?.[0],
     to: form.range?.[1],
-    merchantId: form.merchantId,
+    merchantId: form.merchantId.length ? form.merchantId.join(',') : undefined,
     categories: form.categories.length ? form.categories.join(',') : undefined,
     menu: form.menu.trim() || undefined,
     search: form.search.trim() || undefined,
@@ -141,7 +141,9 @@ function filterLabels() {
   for (const f of menuFilters.value) {
     const v = form.filters[f.key];
     if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) continue;
-    if (Array.isArray(v)) labels.push(`${f.label}: ${v.map(fmtDate).join(' – ')}`);
+    if (Array.isArray(v) && !v.length) continue;
+    if (f.type === 'relation' && f.multiple) labels.push(`${f.label} (${v.length} dipilih)`);
+    else if (Array.isArray(v)) labels.push(`${f.label}: ${v.map(fmtDate).join(' – ')}`);
     else {
       const opt = Array.isArray(f.options) ? f.options.find((o) => String(o.value) === String(v)) : null;
       labels.push(opt ? `${f.label}: ${opt.label}` : f.label);
@@ -247,6 +249,8 @@ async function proceed() {
                 :sub-key="flt.subKey"
                 :placeholder="flt.preload === false ? `${flt.label} (ketik untuk cari)` : `Semua ${flt.label.toLowerCase()}`"
                 :preload="flt.preload !== false"
+                :multiple="!!flt.multiple"
+                collapse-tags
                 style="width: 100%"
               />
               <el-date-picker
@@ -295,7 +299,7 @@ async function proceed() {
               <div class="field-hint">Paling awal {{ minDateText() }} ({{ BACK_MONTHS }} bulan ke belakang)</div>
             </el-form-item>
             <el-form-item v-if="has('merchantId')" label="Outlet">
-              <el-select v-model="form.merchantId" placeholder="Semua outlet" clearable filterable style="width: 100%">
+              <el-select v-model="form.merchantId" placeholder="Semua outlet" multiple collapse-tags collapse-tags-tooltip clearable filterable style="width: 100%">
                 <el-option v-for="o in reportOptions.outlets" :key="o.id" :label="`${o.name} (${o.code})`" :value="o.id" />
               </el-select>
             </el-form-item>

@@ -7,7 +7,9 @@ import { resourceApi } from '@/api';
 export function applyFilterParams(params, filters) {
   for (const [k, v] of Object.entries(filters)) {
     if (v === null || v === undefined || v === '') continue;
-    if (Array.isArray(v)) {
+    // Array angka = beberapa id relasi (?merchantId=1,3); array tanggal = rentang {key}From & {key}To
+    if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'number')) params[k] = v.join(',');
+    else if (Array.isArray(v)) {
       if (v[0]) params[`${k}From`] = v[0];
       if (v[1]) params[`${k}To`] = v[1];
     } else params[k] = v;

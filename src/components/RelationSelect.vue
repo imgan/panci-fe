@@ -13,6 +13,8 @@ const props = defineProps({
   initialLabel: { type: String, default: null },
   // Mode multiple: data awal terpilih [{ id, [labelKey] }] agar label langsung tampil saat edit
   multiple: { type: Boolean, default: false },
+  // Mode multiple di filter tabel: tag terpilih diringkas (+N) agar lebar filter tetap
+  collapseTags: { type: Boolean, default: false },
   initialOptions: { type: Array, default: () => [] },
   // false = tidak memuat daftar rekomendasi di awal; data baru dicari saat admin mengetik (untuk data besar, mis. member)
   preload: { type: Boolean, default: true },
@@ -79,6 +81,8 @@ onMounted(() => (props.preload ? search() : ensureSelected()));
     remote
     clearable
     :multiple="multiple"
+    :collapse-tags="multiple && collapseTags"
+    :collapse-tags-tooltip="multiple && collapseTags"
     :reserve-keyword="false"
     :remote-method="search"
     :loading="loading"
