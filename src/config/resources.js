@@ -602,8 +602,8 @@ export const resources = {
         multiple: true,
         createOnly: true,
         default: () => [],
-        placeholder: 'Pilih satu / beberapa member',
-        tooltip: 'Isi Member, Tag Member dan/atau Group Member (minimal salah satu). Voucher terbit untuk setiap member terpilih (maks. 2.000 member per penerbitan).',
+        placeholder: 'Kosong = semua member aktif',
+        tooltip: 'Pilih satu / beberapa member, Tag Member dan/atau Group Member (maks. 2.000 member per penerbitan). Kosongkan Member, Tag Member & Group Member untuk menerbitkan voucher ke SEMUA member aktif (diproses di latar belakang).',
       },
       {
         key: 'tagIds',
@@ -612,7 +612,7 @@ export const resources = {
         multiple: true,
         createOnly: true,
         default: () => [],
-        placeholder: 'Semua member aktif dengan tag ini',
+        placeholder: 'Opsional, semua member aktif dengan tag ini',
         tooltip: 'Voucher terbit untuk semua member aktif yang punya salah satu tag terpilih (digabung dengan Member di atas, tanpa duplikat).',
       },
       {
@@ -622,7 +622,7 @@ export const resources = {
         multiple: true,
         createOnly: true,
         default: () => [],
-        placeholder: 'Semua member aktif di group ini',
+        placeholder: 'Opsional, semua member aktif di group ini',
         tooltip: 'Voucher terbit untuk semua member aktif anggota salah satu group terpilih (digabung dengan Member & Tag Member, tanpa duplikat).',
       },
       { key: 'templateId', label: 'Master Voucher', ...templateRel, required: true, createOnly: true },

@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElLoading, ElMessage, ElMessageBox } from 'element-plus';
 
 import { apiKeyApi, challengeApi, exportApi, notificationApi, voucherApi } from '@/api';
 import AdjustPointsDialog from '@/components/AdjustPointsDialog.vue';
@@ -14,6 +14,7 @@ import CellValue from '@/components/CellValue.vue';
 import DetailDrawer from '@/components/DetailDrawer.vue';
 import ExportDialog from '@/components/ExportDialog.vue';
 import ImportExcelDialog from '@/components/ImportExcelDialog.vue';
+import IssueAllProgressDialog from '@/components/IssueAllProgressDialog.vue';
 import MemberCollectionDialog from '@/components/MemberCollectionDialog.vue';
 import RelationSelect from '@/components/RelationSelect.vue';
 import ResourceForm from '@/components/ResourceForm.vue';
@@ -120,8 +121,27 @@ async function openDetail(row) {
   detailOpen.value = true;
 }
 
+const issueJob = ref(null); // progres penerbitan voucher ke semua member
+
 async function submit() {
   const payload = await formRef.value.submit();
+  // Voucher member tanpa Member / Tag / Group = terbitkan ke semua member aktif (konfirmasi dulu)
+  if (props.resourceKey === 'vouchers' && !editing.value && !payload.memberIds?.length && !payload.tagIds?.length && !payload.groupIds?.length) {
+    await ElMessageBox.confirm('Member, Tag Member & Group Member kosong: voucher akan diterbitkan ke SEMUA member aktif dan push notification dikirim ke member yang memakai aplikasi. Proses ini tidak bisa dibatalkan. Lanjutkan?', 'Terbitkan ke Semua Member', {
+      type: 'warning',
+      confirmButtonText: 'Ya, Terbitkan ke Semua',
+      cancelButtonText: 'Batal',
+      modalClass: 'issue-all-overlay',
+    });
+    payload.allMembers = true;
+    // Layar diredupkan selama server menyiapkan (validasi & hitung member), lalu pindah ke dialog progress bar
+    const mask = ElLoading.service({ fullscreen: true, text: 'Menyiapkan penerbitan voucher…', background: 'rgba(0, 0, 0, 0.65)' });
+    const result = await save(null, payload).finally(() => mask.close());
+    if (!result) return;
+    formOpen.value = false;
+    issueJob.value = result.data;
+    return;
+  }
   const result = await save(editing.value?.id, payload);
   if (!result) return;
   formOpen.value = false;
@@ -413,6 +433,7 @@ async function recalculate(row) {
       :size="res.drawerSize ?? '520px'"
     />
     <ApiKeyDialog v-model="newKey" />
+    <IssueAllProgressDialog v-model="issueJob" @finished="fetch" />
     <RedeemRewardDialog v-model="redeemReward" @saved="fetch" />
     <AssignMemberDialog v-model="assignTx" @saved="fetch" />
     <AdjustPointsDialog v-model="adjustOpen" :member="adjustMember" @saved="fetch" />
