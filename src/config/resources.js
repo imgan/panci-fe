@@ -141,7 +141,7 @@ const templateRel = { type: 'relation', endpoint: 'voucher-templates', labelKey:
 function voucherValue(_v, row) {
   const rp = (n) => `Rp ${Number(n ?? 0).toLocaleString('id-ID')}`;
   if (row.voucherType === 'ITEM') return `Gratis ${row.itemName ?? '-'}`;
-  if (row.voucherType === 'DISCOUNT') return `Diskon ${Number(row.discountPercent ?? 0)}%${row.maxDiscount ? ` s/d ${rp(row.maxDiscount)}` : ''}`;
+  if (row.voucherType === 'DISCOUNT') return `Diskon ${Number(row.discountPercent ?? 0)}%`;
   return row.amount != null ? rp(row.amount) : '-';
 }
 
@@ -529,7 +529,6 @@ export const resources = {
       { key: 'itemName', label: 'Nama Item', type: 'text', showIf: isType('ITEM') },
       { key: 'itemCode', label: 'Item Code (menuCode ESB)', type: 'text', showIf: isType('ITEM') },
       { key: 'discountPercent', label: 'Diskon (%)', type: 'number', min: 0, max: 100, precision: 2, showIf: isType('DISCOUNT') },
-      { key: 'maxDiscount', label: 'Maksimal Potongan (opsional)', type: 'currency', showIf: isType('DISCOUNT'), tooltip: 'Mis. 10% s/d Rp100.000; kosong = tanpa batas. Atur juga batas yang sama di promotion code ESB' },
       { key: 'amount', label: 'Nominal', type: 'currency', showIf: isType('PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'promotionCode', label: 'Promotion Code ESB', type: 'text', showIf: isType('ITEM', 'DISCOUNT', 'PAYMENT', 'OPEN_BILL_DISCOUNT_RP') },
       { key: 'minSpend', label: 'Min. Belanja', type: 'currency', default: 0 },
